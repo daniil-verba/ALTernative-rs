@@ -1,0 +1,36 @@
+# Rust build artifacts
+/target/
+**/target/
+*.rs.bk
+*.profraw
+*.pdb
+
+# Build and export output
+/builds/
+/export/
+/dist/
+
+# Logs
+*.log
+player_debug.log
+
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE / editors
+.idea/
+.vscode/
+*.iml
+*.swp
+*~
+
+# Local environment
+.env
+.env.*
+!.env.example
+
+# Temporary files
+*.tmp
+*.bak

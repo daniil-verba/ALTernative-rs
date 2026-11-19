@@ -1,0 +1,18 @@
+[package]
+name = "alt-editor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "ALTernative Engine editor (embedded game engine editor)"
+
+[dependencies]
+alt-core.workspace = true
+alt-gfx.workspace = true
+eframe.workspace = true
+egui.workspace = true
+egui_dock.workspace = true
+image.workspace = true
+
+[[bin]]
+name = "alt-editor"
+path = "src/main.rs"

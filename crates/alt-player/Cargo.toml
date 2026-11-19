@@ -1,0 +1,16 @@
+[package]
+name = "alt-player"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "ALTernative Engine game player runtime"
+
+[dependencies]
+alt-core.workspace = true
+alt-gfx.workspace = true
+eframe.workspace = true
+egui.workspace = true
+
+[[bin]]
+name = "alt-player"
+path = "src/main.rs"
