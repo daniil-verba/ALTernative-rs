@@ -2,7 +2,6 @@ mod app;
 mod build;
 mod dialogs;
 mod panels;
-mod scripting;
 mod style;
 mod tabs;
 

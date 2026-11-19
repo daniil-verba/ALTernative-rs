@@ -61,7 +61,8 @@ impl TextureCache {
 
     pub fn invalidate(&mut self, path: &str) {
         let resolved = resources::resolve_path(&self.base_path, path);
-        self.entries.remove(&resolved.to_string_lossy().into_owned());
+        self.entries
+            .remove(&resolved.to_string_lossy().into_owned());
     }
 
     pub fn get(&mut self, ctx: &Context, path: &str) -> Option<Arc<TextureEntry>> {
@@ -80,11 +81,8 @@ impl TextureCache {
                 [width as usize, height as usize],
                 &pixels,
             );
-            let handle = ctx.load_texture(
-                format!("alt-texture:{key}"),
-                image,
-                TextureOptions::LINEAR,
-            );
+            let handle =
+                ctx.load_texture(format!("alt-texture:{key}"), image, TextureOptions::LINEAR);
             Arc::new(TextureEntry {
                 handle,
                 size: Vec2::new(width as f32, height as f32),
@@ -450,8 +448,7 @@ fn paint_sprite(
             color,
         });
     }
-    mesh.indices
-        .extend_from_slice(&[0, 1, 2, 0, 2, 3]);
+    mesh.indices.extend_from_slice(&[0, 1, 2, 0, 2, 3]);
     painter.add(mesh);
 }
 
@@ -467,9 +464,7 @@ fn paint_selection(
         return;
     };
 
-    let position = input
-        .camera
-        .world_to_screen(viewport, transform.position);
+    let position = input.camera.world_to_screen(viewport, transform.position);
     painter.circle_filled(position, 5.0, Color32::BLUE);
 
     if let Some(aabb) = entity_aabb(input.scene, entity, textures, ctx) {
@@ -535,21 +530,21 @@ pub fn sprite_aabb(transform: &TransformComponent, texture_size: Vec2) -> (Vec2,
         (half.x * cos).abs() + (half.y * sin).abs(),
         (half.x * sin).abs() + (half.y * cos).abs(),
     );
-    (
-        transform.position - extent,
-        transform.position + extent,
-    )
+    (transform.position - extent, transform.position + extent)
 }
 
 pub fn is_entity_visible(scene: &Scene, entity: Entity, mode: VisibilityMode) -> bool {
     if mode == VisibilityMode::Ignore {
         return true;
     }
-    scene.visibility.get(&entity).is_none_or(|visibility| match mode {
-        VisibilityMode::Editor => visibility.visible_in_editor,
-        VisibilityMode::Game => visibility.visible_in_game,
-        VisibilityMode::Ignore => true,
-    })
+    scene
+        .visibility
+        .get(&entity)
+        .is_none_or(|visibility| match mode {
+            VisibilityMode::Editor => visibility.visible_in_editor,
+            VisibilityMode::Game => visibility.visible_in_game,
+            VisibilityMode::Ignore => true,
+        })
 }
 
 pub fn entity_aabb(

@@ -1,5 +1,5 @@
-use crate::app::{sanitize_file_name, EditorApp, PendingAction};
-use alt_core::components::{Vec2, VelocityComponent};
+use crate::app::{EditorApp, PendingAction};
+use alt_core::components::Vec2;
 use alt_core::entity::Entity;
 use alt_core::resources;
 use alt_core::serialization;
@@ -108,16 +108,8 @@ impl FileDialog {
                 .show(ui, |ui| {
                     for directory in &directories {
                         let name = resources::file_name(directory);
-                        if ui
-                            .selectable_label(false, format!("[DIR]  {name}"))
-                            .double_clicked()
-                        {
-                            self.directory = directory.clone();
-                            self.selected = None;
-                        } else if ui
-                            .selectable_label(false, format!("[DIR]  {name}"))
-                            .clicked()
-                        {
+                        let response = ui.selectable_label(false, format!("[DIR]  {name}"));
+                        if response.clicked() || response.double_clicked() {
                             self.directory = directory.clone();
                             self.selected = None;
                         }
@@ -198,9 +190,10 @@ impl FileDialog {
                             if trimmed.is_empty() {
                                 self.message = Some("Enter a file name".to_string());
                             } else {
-                                action = Some(FileAction::Save(serialization::with_scene_extension(
-                                    self.directory.join(trimmed),
-                                )));
+                                action =
+                                    Some(FileAction::Save(serialization::with_scene_extension(
+                                        self.directory.join(trimmed),
+                                    )));
                             }
                         }
                     }
@@ -290,7 +283,11 @@ impl CreateEntityDialog {
                     ui.end_row();
 
                     ui.label("Rotation");
-                    ui.add(egui::DragValue::new(&mut self.rotation).speed(1.0).suffix(" deg"));
+                    ui.add(
+                        egui::DragValue::new(&mut self.rotation)
+                            .speed(1.0)
+                            .suffix(" deg"),
+                    );
                     ui.end_row();
 
                     ui.label("Scale");
@@ -310,7 +307,10 @@ impl CreateEntityDialog {
                         egui::ComboBox::from_id_salt("alt-create-texture")
                             .selected_text(selected_label.clone())
                             .show_ui(ui, |ui| {
-                                if ui.selectable_label(self.texture.is_empty(), "(none)").clicked() {
+                                if ui
+                                    .selectable_label(self.texture.is_empty(), "(none)")
+                                    .clicked()
+                                {
                                     self.texture.clear();
                                 }
                                 let directory = self.base_path.join("assets").join("textures");
@@ -581,7 +581,8 @@ impl EditorApp {
 
         match fs::copy(source, &target) {
             Ok(_) => {
-                self.textures.invalidate(&format!("assets/textures/{}", file_name));
+                self.textures
+                    .invalidate(&format!("assets/textures/{}", file_name));
                 self.content.refresh();
                 self.set_status(format!(
                     "Imported texture {}",
@@ -634,9 +635,7 @@ impl EditorApp {
             });
         });
 
-        if modal.backdrop_response.clicked()
-            || ctx.input(|input| input.key_pressed(Key::Escape))
-        {
+        if modal.backdrop_response.clicked() || ctx.input(|input| input.key_pressed(Key::Escape)) {
             decision = Some(Decision::Cancel);
         }
 
@@ -677,9 +676,7 @@ impl EditorApp {
                     ui.label("Rendering: egui / eframe");
                     ui.label("Scene format: .alt_scene (JSON)");
                     ui.separator();
-                    ui.label(
-                        "Controls: middle mouse pans, mouse wheel zooms, left click selects.",
-                    );
+                    ui.label("Controls: middle mouse pans, mouse wheel zooms, left click selects.");
                 });
         }
 

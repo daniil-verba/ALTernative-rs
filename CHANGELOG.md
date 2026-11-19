@@ -15,8 +15,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - `.alt_scene` serialization with `serde`, including legacy C++ file support.
 - Camera, grid, sprite rendering, picking, and texture cache.
 - egui/eframe editor shell with docking, menus, and a status bar.
+- Hierarchy, Inspector, Content Browser, Debug, and Script Editor panels.
 - Entity creation, file, and texture dialogs.
 - Project export system (copies scenes, assets, and the player).
+- `alt-player` CLI (`--project`, `--scene`, `--fullscreen`), project loading,
+  scene-bounds framing, and WASD/arrow controls.
+- CI workflow: `fmt`, `clippy`, and tests on Linux, Windows, and macOS.
 
 ### Changed
 

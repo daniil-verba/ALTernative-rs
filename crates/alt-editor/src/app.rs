@@ -1,7 +1,5 @@
 use crate::build::BuildDialog;
-use crate::dialogs::{
-    CreateEntityDialog, FileDialog, FileDialogMode, TextureDialog,
-};
+use crate::dialogs::{CreateEntityDialog, FileDialog, FileDialogMode, TextureDialog};
 use crate::panels::content_browser::ContentBrowserState;
 use crate::panels::hierarchy::HierarchyState;
 use crate::panels::inspector::InspectorState;
@@ -12,7 +10,7 @@ use alt_core::entity::{Entity, INVALID_ENTITY};
 use alt_core::resources;
 use alt_core::serialization::{self, load_scene, new_scene};
 use alt_core::Scene;
-use alt_gfx::{Camera, PaintSettings, TextureCache, VisibilityMode};
+use alt_gfx::{Camera, PaintSettings, TextureCache};
 use egui::{Color32, Context, FontId, Key, Modifiers, RichText, Ui};
 use egui_dock::{DockArea, DockState, NodeIndex, Style, TabViewer};
 use std::path::{Path, PathBuf};
@@ -80,13 +78,13 @@ impl EditorApp {
             scene_path: None,
             modified: false,
             hierarchy: HierarchyState::default(),
-            inspector: InspectorState::default(),
+            inspector: InspectorState,
             content: ContentBrowserState::new(base_path.clone()),
             script: ScriptEditorState::default(),
             create_dialog: None,
             texture_dialog: None,
             file_dialog: None,
-            build: BuildDialog::new(base_path.clone()),
+            build: BuildDialog::new(&base_path),
             pending: None,
             after_save_action: None,
             show_about: false,
@@ -139,10 +137,13 @@ impl EditorApp {
             .velocities
             .insert(player, VelocityComponent::default());
 
-        let hero = self.base_path.join("assets").join("textures").join("hero.png");
+        let hero = self
+            .base_path
+            .join("assets")
+            .join("textures")
+            .join("hero.png");
         if hero.exists() {
-            self.scene
-                .set_texture(player, "assets/textures/hero.png");
+            self.scene.set_texture(player, "assets/textures/hero.png");
         }
         Some(player)
     }
@@ -281,8 +282,8 @@ impl EditorApp {
         let mut min = Vec2::splat(f32::MAX);
         let mut max = Vec2::splat(f32::MIN);
         let mut any = false;
-        for entity in self.scene.sprites.keys().copied() {
-            if let Some(transform) = self.scene.transforms.get(&entity) {
+        for entity in self.scene.sprites.keys() {
+            if let Some(transform) = self.scene.transforms.get(entity) {
                 any = true;
                 min = min.min(transform.position);
                 max = max.max(transform.position);
@@ -379,11 +380,7 @@ impl EditorApp {
             .get(&entity)
             .map(|sprite| sprite.texture_path.clone())
             .unwrap_or_default();
-        self.texture_dialog = Some(TextureDialog::new(
-            entity,
-            current,
-            self.base_path.clone(),
-        ));
+        self.texture_dialog = Some(TextureDialog::new(entity, current, self.base_path.clone()));
     }
 
     pub fn show_tab(&mut self, tab: Tab) {
@@ -544,8 +541,18 @@ impl EditorApp {
             let file = self
                 .scene_path
                 .as_ref()
-                .map(|path| path.file_name().unwrap_or_default().to_string_lossy().into_owned())
-                .unwrap_or_else(|| format!("{}.alt_scene (unsaved)", sanitize_file_name(&self.scene.scene_name)));
+                .map(|path| {
+                    path.file_name()
+                        .unwrap_or_default()
+                        .to_string_lossy()
+                        .into_owned()
+                })
+                .unwrap_or_else(|| {
+                    format!(
+                        "{}.alt_scene (unsaved)",
+                        sanitize_file_name(&self.scene.scene_name)
+                    )
+                });
             let modified = if self.modified { " *" } else { "" };
             ui.label(RichText::new(format!("{file}{modified}")).strong());
             ui.separator();
@@ -603,11 +610,12 @@ impl EditorApp {
             self.focus_selected();
         }
 
-        if ctx.input(|input| input.viewport().close_requested()) && !self.allow_close {
-            if self.modified {
-                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-                self.pending = Some(PendingAction::Exit);
-            }
+        if ctx.input(|input| input.viewport().close_requested())
+            && !self.allow_close
+            && self.modified
+        {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            self.pending = Some(PendingAction::Exit);
         }
     }
 }
@@ -702,11 +710,7 @@ fn default_dock() -> DockState<Tab> {
     let mut dock = DockState::new(vec![Tab::Viewport]);
     {
         let tree = dock.main_surface_mut();
-        let [main, _] = tree.split_left(
-            NodeIndex::root(),
-            0.20,
-            vec![Tab::Hierarchy, Tab::Debug],
-        );
+        let [main, _] = tree.split_left(NodeIndex::root(), 0.20, vec![Tab::Hierarchy, Tab::Debug]);
         let [main_top, _] = tree.split_below(main, 0.72, vec![Tab::ContentBrowser]);
         let _ = tree.split_right(main_top, 0.75, vec![Tab::Inspector, Tab::ScriptEditor]);
     }
@@ -744,8 +748,4 @@ pub fn scene_texture_label(base: &Path, path: &str) -> String {
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_else(|| path.to_string())
-}
-
-pub fn visibility_mode() -> VisibilityMode {
-    VisibilityMode::Editor
 }

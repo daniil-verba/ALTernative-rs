@@ -229,11 +229,7 @@ fn normalize_texture_path(path: &str) -> Option<String> {
 }
 
 fn entity_to_file(scene: &Scene, entity: Entity) -> EntityFile {
-    let transform = scene
-        .transforms
-        .get(&entity)
-        .cloned()
-        .unwrap_or_default();
+    let transform = scene.transforms.get(&entity).cloned().unwrap_or_default();
 
     let sprite = scene.sprites.get(&entity).map(|sprite| SpriteFile {
         texture_path: normalize_texture_path(&sprite.texture_path),
@@ -272,11 +268,14 @@ fn entity_to_file(scene: &Scene, entity: Entity) -> EntityFile {
         enabled: script.enabled,
     });
 
-    let visibility = scene.visibility.get(&entity).map(|visibility| VisibilityFile {
-        visible_in_editor: visibility.visible_in_editor,
-        visible_in_game: visibility.visible_in_game,
-        expanded_in_hierarchy: visibility.expanded_in_hierarchy,
-    });
+    let visibility = scene
+        .visibility
+        .get(&entity)
+        .map(|visibility| VisibilityFile {
+            visible_in_editor: visibility.visible_in_editor,
+            visible_in_game: visibility.visible_in_game,
+            expanded_in_hierarchy: visibility.expanded_in_hierarchy,
+        });
 
     let parent = scene.get_parent(entity);
     let parent = (parent != INVALID_ENTITY).then_some(parent);
@@ -327,7 +326,8 @@ pub fn save_scene(scene: &Scene, path: impl AsRef<Path>) -> Result<PathBuf, Stri
 
     let json = serde_json::to_string_pretty(&file)
         .map_err(|error| format!("failed to serialize scene: {error}"))?;
-    fs::write(&path, json).map_err(|error| format!("failed to write {}: {error}", path.display()))?;
+    fs::write(&path, json)
+        .map_err(|error| format!("failed to write {}: {error}", path.display()))?;
     Ok(path)
 }
 
@@ -362,10 +362,7 @@ fn apply_entity(scene: &mut Scene, new_entity: Entity, file: EntityFile) {
                 texture_path,
                 layer: sprite.layer.round() as i32,
                 visible: sprite.visible,
-                tint: sprite
-                    .tint
-                    .map(Color::from_array)
-                    .unwrap_or(Color::WHITE),
+                tint: sprite.tint.map(Color::from_array).unwrap_or(Color::WHITE),
             },
         );
     }
@@ -407,7 +404,9 @@ fn apply_entity(scene: &mut Scene, new_entity: Entity, file: EntityFile) {
     }
 
     if let Some(tag) = file.tag {
-        scene.tags.insert(new_entity, TagComponent { tag: tag.name });
+        scene
+            .tags
+            .insert(new_entity, TagComponent { tag: tag.name });
     }
 
     if let Some(script) = file.script {
@@ -506,7 +505,9 @@ mod tests {
         scene.set_position(parent, Vec2::new(10.0, 20.0));
         scene.set_texture(parent, "assets/textures/hero.png");
         scene.sprites.get_mut(&parent).unwrap().layer = 3;
-        scene.velocities.insert(parent, VelocityComponent::default());
+        scene
+            .velocities
+            .insert(parent, VelocityComponent::default());
         scene.tags.insert(
             parent,
             TagComponent {
@@ -519,7 +520,10 @@ mod tests {
         scene.set_parent(child, parent);
 
         let written = save_scene(&scene, &path).unwrap();
-        assert_eq!(written.extension().and_then(|ext| ext.to_str()), Some("alt_scene"));
+        assert_eq!(
+            written.extension().and_then(|ext| ext.to_str()),
+            Some("alt_scene")
+        );
 
         let mut loaded = Scene::new();
         let summary = load_scene(&mut loaded, &written).unwrap();
@@ -527,7 +531,10 @@ mod tests {
         assert_eq!(summary.entity_count, 2);
         assert_eq!(loaded.get_entity_name(parent), "Parent");
         assert_eq!(loaded.get_position(parent), Vec2::new(10.0, 20.0));
-        assert_eq!(loaded.sprites[&parent].texture_path, "assets/textures/hero.png");
+        assert_eq!(
+            loaded.sprites[&parent].texture_path,
+            "assets/textures/hero.png"
+        );
         assert_eq!(loaded.get_parent(child), parent);
         assert_eq!(loaded.tags[&parent].tag, "Player");
 

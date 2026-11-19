@@ -83,7 +83,8 @@ impl Scene {
             id
         });
 
-        self.transforms.insert(entity, TransformComponent::default());
+        self.transforms
+            .insert(entity, TransformComponent::default());
         self.names.insert(
             entity,
             NameComponent {
@@ -339,10 +340,7 @@ impl Scene {
         if !self.is_valid(entity) {
             return;
         }
-        self.names
-            .entry(entity)
-            .or_default()
-            .name = name.into();
+        self.names.entry(entity).or_default().name = name.into();
     }
 
     pub fn get_entity_name(&self, entity: Entity) -> String {
@@ -431,7 +429,10 @@ mod tests {
         assert!(scene.is_ancestor_of(parent, grandchild));
 
         assert!(!scene.set_parent(parent, grandchild), "cycles are rejected");
-        assert!(!scene.set_parent(parent, parent), "self-parenting is rejected");
+        assert!(
+            !scene.set_parent(parent, parent),
+            "self-parenting is rejected"
+        );
 
         let roots = scene.get_root_entities();
         assert_eq!(roots, vec![parent]);

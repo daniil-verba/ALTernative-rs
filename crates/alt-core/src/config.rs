@@ -47,8 +47,7 @@ pub fn write_project_config(
     };
     let json = serde_json::to_string_pretty(&config)
         .map_err(|error| format!("failed to serialize project config: {error}"))?;
-    fs::write(&path, json)
-        .map_err(|error| format!("failed to write {}: {error}", path.display()))
+    fs::write(&path, json).map_err(|error| format!("failed to write {}: {error}", path.display()))
 }
 
 #[cfg(test)]
@@ -60,11 +59,8 @@ mod tests {
 
     fn temp_dir() -> std::path::PathBuf {
         let id = COUNTER.fetch_add(1, Ordering::Relaxed);
-        let dir = std::env::temp_dir().join(format!(
-            "alt_config_test_{}_{}",
-            std::process::id(),
-            id
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("alt_config_test_{}_{}", std::process::id(), id));
         fs::create_dir_all(&dir).unwrap();
         dir
     }

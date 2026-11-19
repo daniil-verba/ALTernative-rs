@@ -237,17 +237,13 @@ pub fn build_project(
     start_scene: &str,
 ) -> BuildResult {
     let mut log = String::new();
-    let mut finish = |mut log: String, error: Option<String>, output: Option<PathBuf>| {
+    let finish = |mut log: String, error: Option<String>, output: Option<PathBuf>| {
         if error.is_some() {
             log.push_str("\nBuild failed.\n");
         } else {
             log.push_str("\nBuild completed successfully.\n");
         }
-        BuildResult {
-            log,
-            error,
-            output,
-        }
+        BuildResult { log, error, output }
     };
 
     log.push_str("=== ALTernative Engine Build ===\n");
@@ -301,7 +297,11 @@ pub fn build_project(
     }
     let mut found_start = false;
     for scene in &scenes {
-        if scene.file_stem().map(|stem| stem.to_string_lossy() == start_scene).unwrap_or(false) {
+        if scene
+            .file_stem()
+            .map(|stem| stem.to_string_lossy() == start_scene)
+            .unwrap_or(false)
+        {
             found_start = true;
         }
         let file_name = scene.file_name().unwrap_or_default();
@@ -369,7 +369,11 @@ pub fn build_project(
             None,
         );
     }
-    log.push_str(&format!("  {} -> {}\n", player.display(), target_exe.display()));
+    log.push_str(&format!(
+        "  {} -> {}\n",
+        player.display(),
+        target_exe.display()
+    ));
 
     finish(log, None, Some(output))
 }

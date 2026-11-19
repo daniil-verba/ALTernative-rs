@@ -1,6 +1,6 @@
 use crate::app::{DragState, EditorApp};
 use alt_core::entity::{Entity, INVALID_ENTITY};
-use alt_gfx::{pick_entity, paint_scene, PaintInput, VisibilityMode};
+use alt_gfx::{paint_scene, pick_entity, PaintInput, VisibilityMode};
 use egui::{PointerButton, Sense, Ui};
 
 impl EditorApp {
@@ -34,9 +34,8 @@ impl EditorApp {
         }
 
         if response.hovered() {
-            let (scroll, zoom_delta) = ui.input(|input| {
-                (input.smooth_scroll_delta.y, input.zoom_delta())
-            });
+            let (scroll, zoom_delta) =
+                ui.input(|input| (input.smooth_scroll_delta.y, input.zoom_delta()));
             let anchor = pointer.unwrap_or_else(|| viewport.center());
             if scroll.abs() > 0.01 {
                 self.camera
@@ -69,11 +68,7 @@ impl EditorApp {
         }
 
         if response.dragged_by(PointerButton::Primary) {
-            if let DragState::MoveEntity {
-                entity,
-                last_world,
-            } = self.drag
-            {
+            if let DragState::MoveEntity { entity, last_world } = self.drag {
                 let delta = self.mouse_world - last_world;
                 if delta.length_squared() > 0.0 {
                     if let Some(transform) = self.scene.transforms.get_mut(&entity) {
@@ -173,18 +168,16 @@ impl EditorApp {
             mouse_world: Some(self.mouse_world),
             draw_mouse: response.hovered(),
         };
-        paint_scene(
-            &painter,
-            viewport,
-            &ctx,
-            &mut self.textures,
-            &input,
-        );
+        paint_scene(&painter, viewport, &ctx, &mut self.textures, &input);
     }
 
     fn viewport_toolbar(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
-            if ui.button("Focus").on_hover_text("Focus selected entity (F)").clicked() {
+            if ui
+                .button("Focus")
+                .on_hover_text("Focus selected entity (F)")
+                .clicked()
+            {
                 self.focus_selected();
             }
             if ui.button("Frame All").clicked() {
@@ -196,9 +189,12 @@ impl EditorApp {
             let mut zoom = self.camera.zoom;
             if ui
                 .add(
-                    egui::Slider::new(&mut zoom, alt_gfx::Camera::MIN_ZOOM..=alt_gfx::Camera::MAX_ZOOM)
-                        .logarithmic(true)
-                        .show_value(false),
+                    egui::Slider::new(
+                        &mut zoom,
+                        alt_gfx::Camera::MIN_ZOOM..=alt_gfx::Camera::MAX_ZOOM,
+                    )
+                    .logarithmic(true)
+                    .show_value(false),
                 )
                 .changed()
             {
@@ -215,7 +211,10 @@ impl EditorApp {
             ui.separator();
 
             if ui
-                .add_enabled(self.scene.is_valid(self.selected), egui::Button::new("Delete"))
+                .add_enabled(
+                    self.scene.is_valid(self.selected),
+                    egui::Button::new("Delete"),
+                )
                 .clicked()
             {
                 self.delete_selected();
