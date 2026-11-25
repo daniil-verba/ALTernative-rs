@@ -27,6 +27,17 @@ fn main() {
     }
 }
 
+/// Picks the rendering backend.
+///
+/// OpenGL (glow) is the default because wgpu may fail to configure a surface on
+/// hybrid-GPU Wayland systems. Set `ALT_RENDERER=wgpu` to opt back in.
+fn renderer() -> eframe::Renderer {
+    match std::env::var("ALT_RENDERER") {
+        Ok(value) if value.eq_ignore_ascii_case("wgpu") => eframe::Renderer::Wgpu,
+        _ => eframe::Renderer::Glow,
+    }
+}
+
 fn run() -> Result<(), String> {
     let args = parse_args(std::env::args().skip(1))?;
     if args.help {
@@ -113,7 +124,7 @@ fn run_with_args(args: PlayerArgs, log: &Log) -> Result<(), String> {
             .with_inner_size([1280.0, 720.0])
             .with_min_inner_size([320.0, 240.0])
             .with_fullscreen(args.fullscreen),
-        //renderer: eframe::Renderer::Glow,
+        renderer: renderer(),
         ..Default::default()
     };
 

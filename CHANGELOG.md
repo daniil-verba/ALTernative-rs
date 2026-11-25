@@ -42,6 +42,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - (Phase 1) Restored workspace build.
 - Parent transforms now apply to sprite rendering and selection.
 - The player no longer requires a pre-existing `Velocity` component.
+- Editor and player now use OpenGL (`glow`) by default, avoiding the wgpu
+  `Invalid surface` crash on hybrid-GPU Wayland systems; wgpu can be enabled
+  again with `ALT_RENDERER=wgpu`.
 
 ## [0.0.0] — 2026-11-19
 

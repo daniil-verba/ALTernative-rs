@@ -69,6 +69,19 @@ The player accepts `--scene <name>`, `--fullscreen`, and `--log <file>`; the log
 is appended on startup and on errors. The camera follows the player, and a
 `Velocity` component is created automatically when the scene does not have one.
 
+### Renderer
+
+The editor and player use OpenGL (`glow`) by default. This works around a known
+wgpu issue on hybrid-GPU Wayland systems where surface creation fails with
+`Invalid surface`. To switch back to wgpu, set `ALT_RENDERER=wgpu`:
+
+```bash
+ALT_RENDERER=wgpu cargo run -p alt-editor
+```
+
+If wgpu picks the discrete GPU and crashes, `WGPU_POWER_PREF=low` prefers the
+integrated GPU.
+
 ## Editor controls
 
 | Action | Key |
