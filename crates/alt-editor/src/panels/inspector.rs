@@ -54,6 +54,11 @@ impl EditorApp {
 
     fn inspector_transform(&mut self, ui: &mut Ui, entity: Entity) {
         let mut changed = false;
+        let mut unparent = false;
+        let parent = self.scene.get_parent(entity);
+        let parent_name = parent.map(|parent| self.scene.get_entity_name(parent));
+        let world = self.scene.world_transform(entity);
+
         egui::CollapsingHeader::new("Transform")
             .default_open(true)
             .show(ui, |ui| {
@@ -91,6 +96,26 @@ impl EditorApp {
                         .changed();
                 });
 
+                if let (Some(parent_name), Some(world)) = (&parent_name, world) {
+                    ui.separator();
+                    ui.label(
+                        RichText::new(format!("Parent: {parent_name}"))
+                            .small()
+                            .weak(),
+                    );
+                    ui.label(
+                        RichText::new(format!(
+                            "World position: {:.1}, {:.1}",
+                            world.position.x, world.position.y
+                        ))
+                        .small()
+                        .weak(),
+                    );
+                    if ui.button("Unparent").clicked() {
+                        unparent = true;
+                    }
+                }
+
                 if ui.button("Reset Transform").clicked() {
                     transform.position = Vec2::ZERO;
                     transform.rotation = 0.0;
@@ -98,6 +123,10 @@ impl EditorApp {
                     changed = true;
                 }
             });
+        if unparent {
+            self.scene.remove_parent(entity);
+            changed = true;
+        }
         if changed {
             self.mark_modified();
         }
@@ -152,7 +181,7 @@ impl EditorApp {
                 let mut tint = sprite.tint.to_array();
                 ui.horizontal(|ui| {
                     ui.label("Tint");
-                    if ui.color_edit_button_srgba_unmultiplied(&mut tint).changed() {
+                    if ui.color_edit_button_rgba_unmultiplied(&mut tint).changed() {
                         sprite.tint = Color::from_array(tint);
                         changed = true;
                     }
@@ -189,9 +218,7 @@ impl EditorApp {
                 let Some(velocity) = self.scene.velocities.get_mut(&entity) else {
                     ui.label(RichText::new("No velocity component").weak());
                     if ui.button("Add Velocity").clicked() {
-                        self.scene
-                            .velocities
-                            .insert(entity, VelocityComponent::default());
+                        self.scene.velocities.insert(entity, Velocity::default());
                     }
                     return;
                 };
@@ -239,9 +266,7 @@ impl EditorApp {
                 let Some(collider) = self.scene.colliders.get_mut(&entity) else {
                     ui.label(RichText::new("No collider component").weak());
                     if ui.button("Add Collider").clicked() {
-                        self.scene
-                            .colliders
-                            .insert(entity, ColliderComponent::default());
+                        self.scene.colliders.insert(entity, Collider::default());
                     }
                     return;
                 };
@@ -252,7 +277,11 @@ impl EditorApp {
                         .selected_text(collider.shape.label())
                         .show_ui(ui, |ui| {
                             changed |= ui
-                                .selectable_value(&mut collider.shape, ColliderShape::Box, "Box")
+                                .selectable_value(
+                                    &mut collider.shape,
+                                    ColliderShape::Rectangle,
+                                    "Box",
+                                )
                                 .changed();
                             changed |= ui
                                 .selectable_value(
@@ -312,22 +341,20 @@ impl EditorApp {
                 let Some(health) = self.scene.healths.get_mut(&entity) else {
                     ui.label(RichText::new("No health component").weak());
                     if ui.button("Add Health").clicked() {
-                        self.scene
-                            .healths
-                            .insert(entity, HealthComponent::default());
+                        self.scene.healths.insert(entity, Health::default());
                     }
                     return;
                 };
 
-                let max = health.max_health.max(1);
+                let max = health.max_health.max(1.0);
                 ui.horizontal(|ui| {
                     ui.label("Health");
                     changed |= ui
-                        .add(DragValue::new(&mut health.current_health).range(0..=max))
+                        .add(DragValue::new(&mut health.current_health).range(0.0..=max))
                         .changed();
                     ui.label("/");
                     changed |= ui
-                        .add(DragValue::new(&mut health.max_health).range(1..=1_000_000))
+                        .add(DragValue::new(&mut health.max_health).range(1.0..=1_000_000.0))
                         .changed();
                 });
                 changed |= ui
@@ -360,11 +387,11 @@ impl EditorApp {
                 let Some(tag) = self.scene.tags.get_mut(&entity) else {
                     ui.label(RichText::new("No tag component").weak());
                     if ui.button("Add Tag").clicked() {
-                        self.scene.tags.insert(entity, TagComponent::default());
+                        self.scene.tags.insert(entity, Tag::default());
                     }
                     return;
                 };
-                changed |= ui.text_edit_singleline(&mut tag.tag).changed();
+                changed |= ui.text_edit_singleline(&mut tag.0).changed();
             });
         if changed {
             self.mark_modified();
@@ -382,7 +409,7 @@ impl EditorApp {
                 let Some(script) = self.scene.scripts.get_mut(&entity) else {
                     ui.label(RichText::new("No script component").weak());
                     if ui.button("Add Script").clicked() {
-                        self.scene.scripts.insert(entity, ScriptComponent::new());
+                        self.scene.scripts.insert(entity, Script::default());
                         open = true;
                     }
                     return;
@@ -420,11 +447,11 @@ impl EditorApp {
         egui::CollapsingHeader::new("Visibility")
             .default_open(false)
             .show(ui, |ui| {
-                let Some(visibility) = self.scene.visibility.get_mut(&entity) else {
+                let Some(visibility) = self.scene.visibilities.get_mut(&entity) else {
                     if ui.button("Add Visibility").clicked() {
                         self.scene
-                            .visibility
-                            .insert(entity, VisibilityComponent::default());
+                            .visibilities
+                            .insert(entity, Visibility::default());
                     }
                     return;
                 };
@@ -452,43 +479,35 @@ impl EditorApp {
 
         ui.menu_button("Add Component", |ui| {
             if !self.scene.sprites.contains_key(&entity) && ui.button("Sprite").clicked() {
-                self.scene
-                    .sprites
-                    .insert(entity, SpriteComponent::default());
+                self.scene.sprites.insert(entity, Sprite::default());
                 open_texture = true;
                 ui.close();
             }
             if !self.scene.velocities.contains_key(&entity) && ui.button("Velocity").clicked() {
-                self.scene
-                    .velocities
-                    .insert(entity, VelocityComponent::default());
+                self.scene.velocities.insert(entity, Velocity::default());
                 ui.close();
             }
             if !self.scene.colliders.contains_key(&entity) && ui.button("Collider").clicked() {
-                self.scene
-                    .colliders
-                    .insert(entity, ColliderComponent::default());
+                self.scene.colliders.insert(entity, Collider::default());
                 ui.close();
             }
             if !self.scene.healths.contains_key(&entity) && ui.button("Health").clicked() {
-                self.scene
-                    .healths
-                    .insert(entity, HealthComponent::default());
+                self.scene.healths.insert(entity, Health::default());
                 ui.close();
             }
             if !self.scene.tags.contains_key(&entity) && ui.button("Tag").clicked() {
-                self.scene.tags.insert(entity, TagComponent::default());
+                self.scene.tags.insert(entity, Tag::default());
                 ui.close();
             }
             if !self.scene.scripts.contains_key(&entity) && ui.button("Script").clicked() {
-                self.scene.scripts.insert(entity, ScriptComponent::new());
+                self.scene.scripts.insert(entity, Script::default());
                 open_script = true;
                 ui.close();
             }
-            if !self.scene.visibility.contains_key(&entity) && ui.button("Visibility").clicked() {
+            if !self.scene.visibilities.contains_key(&entity) && ui.button("Visibility").clicked() {
                 self.scene
-                    .visibility
-                    .insert(entity, VisibilityComponent::default());
+                    .visibilities
+                    .insert(entity, Visibility::default());
                 ui.close();
             }
         });

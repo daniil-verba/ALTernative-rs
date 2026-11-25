@@ -7,10 +7,10 @@ A Rust rewrite of the abandoned C++/SFML project
 [Noisy-J/ALTernative](https://github.com/noisy-j/ALTernative), preserving its
 architecture and fixing accumulated issues.
 
-> **Status: pre-alpha (Phase 0).** The workspace is assembled; build restoration
-> and feature porting are in progress. `cargo build` may fail until Phase 1 is
-> complete. See [ARCHITECTURE.md](ARCHITECTURE.md) and GitHub Milestones for the
-> roadmap.
+> **Status: alpha (Phase 1 complete, Phase 2 in progress).** The workspace
+> builds, the editor and player run, and scenes are saved and exported.
+> Next steps are undo/redo, gizmos, prefabs, and the visual scripting VM.
+> See [ARCHITECTURE.md](ARCHITECTURE.md) and GitHub Milestones for the roadmap.
 
 ## Why Rust
 
@@ -25,21 +25,24 @@ architecture and fixing accumulated issues.
 
 ## Features
 
-Already in the skeleton:
+Already in place:
 
 - ECS with Transform, Sprite, Velocity, Collider, Health, Tag, Script, Name,
   Parent/Children, Visibility components.
-- Entity hierarchy and scenes.
-- `.alt_scene` serialization with compatibility for the old format.
+- Entity generations: deleted ids never come back when indices are reused.
+- Entity hierarchy: world transforms, inherited visibility, drag and drop.
+- `.alt_scene` (v2) serialization with backwards compatibility for older files.
 - Camera, grid, sprite rendering, selection, and object dragging.
+- Hierarchy, Inspector, Content Browser, Debug, and Script Editor panels.
+- Play-in-Editor (F5): run the scene without building, move with WASD/arrows,
+  stop to restore the original scene.
+- Shared input abstraction and movement systems for editor and player.
 - Dark theme and dockable editor panels.
 
 In progress (see roadmap):
 
-- Hierarchy, Inspector, Content Browser, Debug, and Script Editor panels.
 - Undo/Redo, multi-selection, gizmos, prefabs.
 - Full visual scripting VM.
-- Project export and cross-platform player.
 - Physics, animation, audio, particles.
 
 ## Quick start
@@ -62,6 +65,10 @@ Run the player with a project:
 cargo run -p alt-player -- --project ./builds/MyProject
 ```
 
+The player accepts `--scene <name>`, `--fullscreen`, and `--log <file>`; the log
+is appended on startup and on errors. The camera follows the player, and a
+`Velocity` component is created automatically when the scene does not have one.
+
 ## Editor controls
 
 | Action | Key |
@@ -71,6 +78,9 @@ cargo run -p alt-player -- --project ./builds/MyProject
 | Select entity | LMB |
 | Move entity | LMB + drag |
 | Context menu | RMB |
+| Start/stop play mode | F5 |
+| Move player in Play mode | WASD / arrows |
+| Exit Play mode | Escape |
 | Delete | Delete |
 | Save | Ctrl+S |
 | Open scene | Ctrl+O |
@@ -95,9 +105,10 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for details.
 ## Roadmap
 
 - [x] Phase 0 — repository, documentation, baseline.
-- [ ] Phase 1 — buildability and minimal parity.
-- [ ] Phase 2 — parity with the C++ editor.
-- [ ] Phase 3 — core hardening and scene format v2.
+- [x] Phase 1 — buildability and minimal parity.
+- [ ] Phase 2 — parity with the C++ editor (in progress).
+- [ ] Phase 3 — core hardening and scene format v2 (partially done: entity
+  generations, world transforms, v2 serialization).
 - [ ] Phase 4 — editor UX: undo/redo, gizmos, prefabs.
 - [ ] Phase 5 — visual scripting and VM.
 - [ ] Phase 6 — export, releases, v1.0 documentation.

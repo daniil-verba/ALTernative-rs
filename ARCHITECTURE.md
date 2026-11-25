@@ -75,6 +75,8 @@ API.
 ### `alt-editor`
 - `app` — application state, menus, docking, status bar, hotkeys.
 - `panels` — viewport, hierarchy, inspector, content browser, debug, script editor.
+- `play` — Play-in-Editor: scene snapshot, fixed step, player input, restoring
+  the scene on stop.
 - `dialogs` — files, textures, entity creation wizard, build.
 - `history` (Phase 4) — undo/redo.
 - `settings` — persistent layout and settings.
@@ -105,8 +107,16 @@ of that we add:
 - A render-order cache invalidated when layers change.
 
 Hierarchy: `Parent`/`Children` store links, while world transforms are composed
-from parents. In the C++ version, hierarchy was organizational only; in the Rust
-version, it affects rendering and eventually physics.
+from parents (`Scene::world_transform`). `set_world_position` converts a world
+position into the parent's local space; the viewport uses it while dragging.
+A hidden parent hides its entire subtree. In the C++ version, hierarchy was
+organizational only; in the Rust version, it affects rendering, picking, and
+eventually physics.
+
+`Transform` composition is position + rotation + component-wise scale. With a
+non-uniformly scaled parent and a rotated child, the exact affine matrix would
+contain shear, which the model does not represent; this is a deliberate
+approximation, as in most 2D engines.
 
 ## 5. Scene format
 
@@ -127,10 +137,14 @@ Rules:
 ## 6. Game loop
 
 - Editor: immediate-mode UI, updated every frame; movement only in PIE.
-- Player: fixed simulation step (for example 60 Hz) + render interpolation.
+- Play-in-Editor (F5) clones the scene, simulates it with a fixed step, and
+  restores the snapshot on stop; saving and building during playback operate on
+  the authored scene only.
+- Player: fixed simulation step (60 Hz) + render interpolation.
 - Delta time is clamped from above so minimizing the window does not "teleport"
   objects.
-- Input is abstracted: actions (move_left, move_right, …) instead of raw keys.
+- Input is abstracted: `MovementInput` and the `drive_entity` /
+  `find_player_entity` systems instead of raw keys in gameplay logic.
 
 ## 7. Build and export
 
@@ -143,8 +157,8 @@ Rules:
 ## 8. Quality
 
 - `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test` on three OSes.
-- Tests: ECS, hierarchy, serialization (round-trip + legacy + corrupted files),
-  VM, export in tempdir.
+- Tests: ECS, hierarchy and world transforms, serialization (round-trip + legacy
+  + corrupted files), movement systems and player lookup, VM, export in tempdir.
 - No `unwrap()` on user-reachable execution paths; errors go to UI and logs.
 - Public APIs are documented with `//!` and `///`.
 

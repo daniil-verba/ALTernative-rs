@@ -4,11 +4,12 @@ use crate::panels::content_browser::ContentBrowserState;
 use crate::panels::hierarchy::HierarchyState;
 use crate::panels::inspector::InspectorState;
 use crate::panels::script_editor::ScriptEditorState;
+use crate::play::PlayState;
 use crate::tabs::Tab;
 use alt_core::components::*;
 use alt_core::entity::{Entity, INVALID_ENTITY};
 use alt_core::resources;
-use alt_core::serialization::{self, load_scene, new_scene};
+use alt_core::serialization;
 use alt_core::Scene;
 use alt_gfx::{Camera, PaintSettings, TextureCache};
 use egui::{Color32, Context, FontId, Key, Modifiers, RichText, Ui};
@@ -50,6 +51,7 @@ pub struct EditorApp {
     pub texture_dialog: Option<TextureDialog>,
     pub file_dialog: Option<FileDialog>,
     pub build: BuildDialog,
+    pub play: Option<PlayState>,
     pub pending: Option<PendingAction>,
     pub after_save_action: Option<PendingAction>,
     pub show_about: bool,
@@ -64,7 +66,7 @@ impl EditorApp {
         let base_path = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
 
         let mut app = Self {
-            scene: Scene::new(),
+            scene: Scene::new("Untitled"),
             selected: INVALID_ENTITY,
             camera: Camera::default(),
             textures: TextureCache::new(base_path.clone()),
@@ -85,6 +87,7 @@ impl EditorApp {
             texture_dialog: None,
             file_dialog: None,
             build: BuildDialog::new(&base_path),
+            play: None,
             pending: None,
             after_save_action: None,
             show_about: false,
@@ -101,8 +104,13 @@ impl EditorApp {
             app.new_scene_with_player();
         }
 
-        if app.scene.is_valid(0) {
-            app.selected = 0;
+        if !app.scene.is_valid(app.selected) {
+            app.selected = app
+                .scene
+                .entity_ids()
+                .first()
+                .copied()
+                .unwrap_or(INVALID_ENTITY);
         }
 
         let _ = cc;
@@ -114,8 +122,8 @@ impl EditorApp {
     // ------------------------------------------------------------------
 
     pub fn new_scene_with_player(&mut self) {
-        new_scene(&mut self.scene);
-        self.scene.scene_name = "New Scene".to_string();
+        self.stop_play();
+        self.scene = alt_core::serialization::new_scene("New Scene");
         if let Some(player) = self.create_player_entity() {
             self.selected = player;
         } else {
@@ -126,16 +134,21 @@ impl EditorApp {
         self.camera = Camera::default();
         self.textures.clear();
         self.drag = DragState::None;
+        self.hovered = INVALID_ENTITY;
         self.script.reset();
+        self.content.refresh();
         self.set_status("New scene created");
     }
 
     fn create_player_entity(&mut self) -> Option<Entity> {
         let player = self.scene.create_entity();
-        self.scene.set_entity_name(player, "Player");
+        self.scene.set_entity_name(player, "Player".to_string());
         self.scene
             .velocities
-            .insert(player, VelocityComponent::default());
+            .insert(player, alt_core::components::Velocity::default());
+        self.scene
+            .tags
+            .insert(player, alt_core::components::Tag("Player".to_string()));
 
         let hero = self
             .base_path
@@ -143,36 +156,41 @@ impl EditorApp {
             .join("textures")
             .join("hero.png");
         if hero.exists() {
-            self.scene.set_texture(player, "assets/textures/hero.png");
+            self.scene.sprites.insert(
+                player,
+                alt_core::components::Sprite {
+                    texture_path: "assets/textures/hero.png".to_string(),
+                    ..Default::default()
+                },
+            );
         }
         Some(player)
     }
 
     pub fn load_scene_from(&mut self, path: PathBuf) {
-        match load_scene(&mut self.scene, &path) {
-            Ok(summary) => {
+        self.stop_play();
+        match serialization::load_scene(&path) {
+            Ok(scene) => {
+                self.scene = scene;
                 self.scene_path = Some(path.clone());
-                self.selected = if self.scene.is_valid(0) {
-                    0
-                } else {
-                    self.scene
-                        .entity_ids()
-                        .first()
-                        .copied()
-                        .unwrap_or(INVALID_ENTITY)
-                };
+                self.selected = self
+                    .scene
+                    .entity_ids()
+                    .first()
+                    .copied()
+                    .unwrap_or(INVALID_ENTITY);
+                self.hovered = INVALID_ENTITY;
                 self.modified = false;
                 self.drag = DragState::None;
                 self.textures.clear();
                 self.script.reset();
                 self.content.refresh();
                 self.frame_view();
-
                 self.set_status(format!(
                     "Loaded \"{}\" from {} ({} entities)",
-                    summary.scene_name,
+                    self.scene.name,
                     path.display(),
-                    summary.entity_count
+                    self.scene.entity_count()
                 ));
             }
             Err(error) => {
@@ -182,10 +200,15 @@ impl EditorApp {
     }
 
     pub fn save_to(&mut self, path: PathBuf) -> bool {
+        if self.play.is_some() {
+            self.set_status("Stop play mode before saving the scene");
+            return false;
+        }
         match serialization::save_scene(&self.scene, &path) {
             Ok(written) => {
                 self.scene_path = Some(written.clone());
                 self.modified = false;
+                self.content.refresh();
                 self.set_status(format!("Saved to {}", written.display()));
                 true
             }
@@ -197,6 +220,10 @@ impl EditorApp {
     }
 
     pub fn save_current(&mut self) -> bool {
+        if self.play.is_some() {
+            self.set_status("Stop play mode before saving the scene");
+            return false;
+        }
         if let Some(path) = self.scene_path.clone() {
             self.save_to(path)
         } else {
@@ -216,7 +243,7 @@ impl EditorApp {
             .as_ref()
             .and_then(|path| path.file_stem())
             .map(|stem| stem.to_string_lossy().into_owned())
-            .unwrap_or_else(|| sanitize_file_name(&self.scene.scene_name));
+            .unwrap_or_else(|| sanitize_file_name(&self.scene.name));
         self.file_dialog = Some(FileDialog::new(
             FileDialogMode::SaveScene,
             directory,
@@ -234,6 +261,9 @@ impl EditorApp {
     }
 
     pub fn request_action(&mut self, action: PendingAction) {
+        // Leave play mode before asking about unsaved changes: runtime edits are
+        // discarded and the authored scene is what gets saved or replaced.
+        self.stop_play();
         if self.modified {
             self.pending = Some(action);
         } else {
@@ -242,6 +272,7 @@ impl EditorApp {
     }
 
     pub fn perform_action(&mut self, action: PendingAction) {
+        self.stop_play();
         match action {
             PendingAction::NewScene => self.new_scene_with_player(),
             PendingAction::OpenScene(path) => self.load_scene_from(path),
@@ -253,6 +284,10 @@ impl EditorApp {
     }
 
     pub fn mark_modified(&mut self) {
+        // Play mode edits are temporary and are discarded when playback stops.
+        if self.play.is_some() {
+            return;
+        }
         self.modified = true;
     }
 
@@ -273,17 +308,16 @@ impl EditorApp {
 
     pub fn focus_selected(&mut self) {
         if self.scene.is_valid(self.selected) {
-            self.camera.center = self.scene.get_position(self.selected);
+            self.camera.center = self.scene.world_position(self.selected);
         }
     }
-
     /// Frames all sprites in the scene.
     pub fn frame_view(&mut self) {
-        let mut min = Vec2::splat(f32::MAX);
-        let mut max = Vec2::splat(f32::MIN);
+        let mut min = Vec2::new(f32::MAX, f32::MAX);
+        let mut max = Vec2::new(f32::MIN, f32::MIN);
         let mut any = false;
         for entity in self.scene.sprites.keys() {
-            if let Some(transform) = self.scene.transforms.get(entity) {
+            if let Some(transform) = self.scene.world_transform(*entity) {
                 any = true;
                 min = min.min(transform.position);
                 max = max.max(transform.position);
@@ -311,13 +345,23 @@ impl EditorApp {
 
     pub fn duplicate_selected(&mut self) {
         if let Some(copy) = self.scene.duplicate_entity(self.selected) {
-            self.scene.set_entity_name(
-                copy,
-                format!("{} (Copy)", self.scene.get_entity_name(self.selected)),
-            );
-            self.selected = copy;
+            self.select(copy);
             self.mark_modified();
             self.set_status(format!("Duplicated entity as id {copy}"));
+        }
+    }
+
+    pub fn select_player(&mut self) {
+        let player = alt_core::find_player_entity(&self.scene);
+        if self.scene.is_valid(player) {
+            self.select(player);
+            self.focus_selected();
+            self.set_status(format!(
+                "Selected player entity \"{}\"",
+                self.scene.get_entity_name(player)
+            ));
+        } else {
+            self.set_status("No player entity found (tag or name \"Player\")");
         }
     }
 
@@ -332,22 +376,23 @@ impl EditorApp {
     ) -> Entity {
         let entity = self.scene.create_entity();
         self.scene.set_entity_name(entity, name);
-        if let Some(transform) = self.scene.transforms.get_mut(&entity) {
-            transform.position = position;
-            transform.rotation = rotation;
-            transform.scale = scale;
-        }
+        self.scene.insert_transform(
+            entity,
+            Transform {
+                position,
+                rotation,
+                scale,
+            },
+        );
         if let Some(texture) = texture {
             if !texture.trim().is_empty() {
                 self.scene.set_texture(entity, texture);
             }
         }
         if with_velocity {
-            self.scene
-                .velocities
-                .insert(entity, VelocityComponent::default());
+            self.scene.velocities.insert(entity, Velocity::default());
         }
-        self.selected = entity;
+        self.select(entity);
         self.mark_modified();
         entity
     }
@@ -362,9 +407,7 @@ impl EditorApp {
                 self.scene.set_texture(entity, path);
             }
             _ => {
-                if let Some(sprite) = self.scene.sprites.get_mut(&entity) {
-                    sprite.texture_path.clear();
-                }
+                self.scene.clear_texture(entity);
             }
         }
         self.mark_modified();
@@ -449,12 +492,7 @@ impl EditorApp {
                 }
                 ui.separator();
                 if ui.button("Select Player").clicked() {
-                    if self.scene.is_valid(0) {
-                        self.select(0);
-                        self.focus_selected();
-                    } else {
-                        self.set_status("Entity 0 does not exist; create a new scene");
-                    }
+                    self.select_player();
                     ui.close();
                 }
                 if ui.button("Deselect").clicked() {
@@ -486,6 +524,33 @@ impl EditorApp {
                     .clicked()
                 {
                     self.delete_selected();
+                    ui.close();
+                }
+            });
+
+            ui.menu_button("Play", |ui| {
+                let label = if self.is_playing() {
+                    "Stop                F5"
+                } else {
+                    "Play                F5"
+                };
+                if ui.button(label).clicked() {
+                    self.toggle_play();
+                    ui.close();
+                }
+                if ui
+                    .add_enabled(self.is_playing(), egui::Button::new("Focus Player"))
+                    .clicked()
+                {
+                    self.focus_player();
+                    ui.close();
+                }
+                ui.separator();
+                if ui
+                    .add_enabled(!self.is_playing(), egui::Button::new("Select Player"))
+                    .clicked()
+                {
+                    self.select_player();
                     ui.close();
                 }
             });
@@ -550,13 +615,17 @@ impl EditorApp {
                 .unwrap_or_else(|| {
                     format!(
                         "{}.alt_scene (unsaved)",
-                        sanitize_file_name(&self.scene.scene_name)
+                        sanitize_file_name(&self.scene.name)
                     )
                 });
             let modified = if self.modified { " *" } else { "" };
             ui.label(RichText::new(format!("{file}{modified}")).strong());
             ui.separator();
-            ui.label(format!("Scene: {}", self.scene.scene_name));
+            if self.is_playing() {
+                ui.label(RichText::new("PLAY").color(Color32::LIGHT_GREEN).strong());
+                ui.separator();
+            }
+            ui.label(format!("Scene: {}", self.scene.name));
             ui.separator();
             ui.label(format!("Entities: {}", self.scene.entity_count()));
             ui.separator();
@@ -573,19 +642,24 @@ impl EditorApp {
 
     fn handle_shortcuts(&mut self, ctx: &Context) {
         let typing = ctx.memory(|memory| memory.focused().is_some());
-        let (save_as, save, open, new, build, duplicate, delete, focus) = ctx.input_mut(|input| {
-            (
-                input.consume_key(Modifiers::CTRL | Modifiers::SHIFT, Key::S),
-                input.consume_key(Modifiers::CTRL, Key::S),
-                input.consume_key(Modifiers::CTRL, Key::O),
-                input.consume_key(Modifiers::CTRL, Key::N),
-                input.consume_key(Modifiers::CTRL, Key::B),
-                input.consume_key(Modifiers::CTRL, Key::D),
-                input.consume_key(Modifiers::NONE, Key::Delete),
-                input.consume_key(Modifiers::NONE, Key::F),
-            )
-        });
+        let (save_as, save, open, new, build, duplicate, delete, focus, play) =
+            ctx.input_mut(|input| {
+                (
+                    input.consume_key(Modifiers::CTRL | Modifiers::SHIFT, Key::S),
+                    input.consume_key(Modifiers::CTRL, Key::S),
+                    input.consume_key(Modifiers::CTRL, Key::O),
+                    input.consume_key(Modifiers::CTRL, Key::N),
+                    input.consume_key(Modifiers::CTRL, Key::B),
+                    input.consume_key(Modifiers::CTRL, Key::D),
+                    input.consume_key(Modifiers::NONE, Key::Delete),
+                    input.consume_key(Modifiers::NONE, Key::F),
+                    input.consume_key(Modifiers::NONE, Key::F5),
+                )
+            });
 
+        if play {
+            self.toggle_play();
+        }
         if save_as {
             self.open_save_dialog();
         } else if save {
@@ -600,10 +674,10 @@ impl EditorApp {
         if build {
             self.build.open = true;
         }
-        if duplicate && !typing {
+        if duplicate && !typing && !self.is_playing() {
             self.duplicate_selected();
         }
-        if delete && !typing && !self.script_canvas_hovered {
+        if delete && !typing && !self.script_canvas_hovered && !self.is_playing() {
             self.delete_selected();
         }
         if focus && !typing {
@@ -615,6 +689,7 @@ impl EditorApp {
             && self.modified
         {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            self.stop_play();
             self.pending = Some(PendingAction::Exit);
         }
     }

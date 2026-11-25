@@ -158,6 +158,8 @@ pub struct BuildResult {
 
 impl EditorApp {
     pub fn run_build(&mut self, request: &BuildRequest) {
+        // Build from the authored scene, never from a temporary play session.
+        self.stop_play();
         self.build.error = None;
         self.build.last_output = None;
 
@@ -208,26 +210,27 @@ impl EditorApp {
     }
 
     fn save_before_build(&mut self) -> Result<(), String> {
-        if let Some(path) = self.scene_path.clone() {
-            if serialization_save(&self.scene, &path)? {
-                self.modified = false;
-            }
-            return Ok(());
-        }
-
         let scenes = self.base_path.join("scenes");
-        let name = sanitize_file_name(&self.scene.scene_name);
-        let path = scenes.join(format!("{name}.alt_scene"));
-        let written = alt_core::save_scene(&self.scene, &path)?;
+        let target = match self.scene_path.as_ref() {
+            Some(path) if path.parent() == Some(scenes.as_path()) => path.clone(),
+            Some(path) => {
+                let stem = path
+                    .file_stem()
+                    .map(|stem| stem.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| sanitize_file_name(&self.scene.name));
+                scenes.join(format!("{stem}.alt_scene"))
+            }
+            None => scenes.join(format!(
+                "{}.alt_scene",
+                sanitize_file_name(&self.scene.name)
+            )),
+        };
+
+        let written = alt_core::save_scene(&self.scene, &target)?;
         self.scene_path = Some(written);
         self.modified = false;
         Ok(())
     }
-}
-
-fn serialization_save(scene: &alt_core::Scene, path: &Path) -> Result<bool, String> {
-    alt_core::save_scene(scene, path)?;
-    Ok(true)
 }
 
 pub fn build_project(

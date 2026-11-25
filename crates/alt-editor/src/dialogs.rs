@@ -139,7 +139,7 @@ impl FileDialog {
                                 }
                                 FileDialogMode::SaveScene => {
                                     action = Some(FileAction::Save(
-                                        serialization::with_scene_extension(file),
+                                        alt_core::serialization::with_scene_extension(file),
                                     ));
                                 }
                             }
@@ -190,10 +190,10 @@ impl FileDialog {
                             if trimmed.is_empty() {
                                 self.message = Some("Enter a file name".to_string());
                             } else {
-                                action =
-                                    Some(FileAction::Save(serialization::with_scene_extension(
-                                        self.directory.join(trimmed),
-                                    )));
+                                let path = self.directory.join(trimmed);
+                                action = Some(FileAction::Save(
+                                    alt_core::serialization::with_scene_extension(path),
+                                ));
                             }
                         }
                     }
@@ -619,7 +619,7 @@ impl EditorApp {
             ui.heading("Unsaved Changes");
             ui.label(format!(
                 "The scene \"{}\" has unsaved changes.",
-                self.scene.scene_name
+                self.scene.name
             ));
             ui.add_space(8.0);
             ui.horizontal(|ui| {
@@ -692,6 +692,7 @@ impl EditorApp {
                         ("Ctrl+S", "Save scene"),
                         ("Ctrl+Shift+S", "Save scene as"),
                         ("Ctrl+B", "Build project"),
+                        ("F5", "Play / stop play mode"),
                         ("Ctrl+D", "Duplicate selected entity"),
                         ("Delete", "Delete selected entity"),
                         ("F", "Focus selected entity"),

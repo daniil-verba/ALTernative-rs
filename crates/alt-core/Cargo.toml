@@ -8,3 +8,4 @@ description = "Core ECS, scene and serialization library for ALTernative Engine"
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
+tempfile = "3"

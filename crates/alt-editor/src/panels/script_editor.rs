@@ -49,7 +49,7 @@ impl EditorApp {
             if ui.button("Add Script Component").clicked() {
                 self.scene
                     .scripts
-                    .insert(entity, alt_core::components::ScriptComponent::new());
+                    .insert(entity, alt_core::components::Script::default());
                 self.script.open(entity);
                 self.mark_modified();
             }

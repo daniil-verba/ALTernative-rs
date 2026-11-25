@@ -4,10 +4,10 @@
 //! This port draws the same 2D scene directly with egui's painter, which keeps
 //! the editor and the exported player on a single cross-platform stack.
 
-use alt_core::components::{Color, TransformComponent, Vec2};
+use alt_core::components::{Color, Transform, Vec2};
 use alt_core::entity::{Entity, INVALID_ENTITY};
 use alt_core::resources;
-use alt_core::systems::sprites_in_draw_order;
+use alt_core::systems::get_render_order;
 use alt_core::Scene;
 use egui::{
     epaint::{Mesh, Vertex},
@@ -235,8 +235,8 @@ pub fn paint_scene(
         paint_grid(painter, viewport, input.camera, settings);
     }
 
-    for entity in sprites_in_draw_order(input.scene) {
-        let Some(transform) = input.scene.transforms.get(&entity) else {
+    for entity in get_render_order(input.scene) {
+        let Some(transform) = input.scene.world_transform(entity) else {
             continue;
         };
         let Some(sprite) = input.scene.sprites.get(&entity) else {
@@ -248,14 +248,14 @@ pub fn paint_scene(
         let Some(texture) = textures.get(ctx, &sprite.texture_path) else {
             continue;
         };
-        if sprite.tint.a == 0 {
+        if sprite.tint.a == 0.0 {
             continue;
         }
         paint_sprite(
             painter,
             viewport,
             input.camera,
-            transform,
+            &transform,
             texture.size,
             &texture.handle,
             sprite.tint,
@@ -290,12 +290,12 @@ pub fn paint_scene(
 
     if settings.show_colliders {
         for (entity, collider) in &input.scene.colliders {
-            let Some(transform) = input.scene.transforms.get(entity) else {
+            let Some(transform) = input.scene.world_transform(*entity) else {
                 continue;
             };
-            let center = transform.position + collider.offset;
+            let center = transform.transform_point(collider.offset);
             match collider.shape {
-                alt_core::components::ColliderShape::Box => {
+                alt_core::components::ColliderShape::Rectangle => {
                     let min = center - collider.size * 0.5;
                     let max = center + collider.size * 0.5;
                     let rect = world_aabb_to_screen(viewport, input.camera, (min, max));
@@ -406,7 +406,7 @@ fn paint_sprite(
     painter: &Painter,
     viewport: Rect,
     camera: &Camera,
-    transform: &TransformComponent,
+    transform: &Transform,
     texture_size: Vec2,
     texture: &TextureHandle,
     tint: Color,
@@ -439,7 +439,8 @@ fn paint_sprite(
         Pos2::new(0.0, 1.0),
     ];
 
-    let color = Color32::from_rgba_unmultiplied(tint.r, tint.g, tint.b, tint.a);
+    let (r, g, b, a) = tint.to_rgba_u8();
+    let color = egui::Color32::from_rgba_unmultiplied(r, g, b, a);
     let mut mesh = Mesh::with_texture(texture.id());
     for (position, uv) in corners.into_iter().zip(uvs) {
         mesh.vertices.push(Vertex {
@@ -460,7 +461,7 @@ fn paint_selection(
     input: &PaintInput<'_>,
 ) {
     let entity = input.selected;
-    let Some(transform) = input.scene.transforms.get(&entity) else {
+    let Some(transform) = input.scene.world_transform(entity) else {
         return;
     };
 
@@ -520,7 +521,7 @@ fn paint_mouse(painter: &Painter, viewport: Rect, camera: &Camera, world: Vec2) 
 // ---------------------------------------------------------------------------
 
 /// Axis-aligned world bounds of a (possibly rotated and scaled) sprite.
-pub fn sprite_aabb(transform: &TransformComponent, texture_size: Vec2) -> (Vec2, Vec2) {
+pub fn sprite_aabb(transform: &Transform, texture_size: Vec2) -> (Vec2, Vec2) {
     let half = Vec2::new(
         texture_size.x * transform.scale.x.abs() * 0.5,
         texture_size.y * transform.scale.y.abs() * 0.5,
@@ -537,14 +538,46 @@ pub fn is_entity_visible(scene: &Scene, entity: Entity, mode: VisibilityMode) ->
     if mode == VisibilityMode::Ignore {
         return true;
     }
-    scene
-        .visibility
-        .get(&entity)
-        .is_none_or(|visibility| match mode {
-            VisibilityMode::Editor => visibility.visible_in_editor,
-            VisibilityMode::Game => visibility.visible_in_game,
-            VisibilityMode::Ignore => true,
-        })
+    if !scene.is_valid(entity) {
+        return false;
+    }
+
+    // A hidden parent hides its whole subtree, both in the editor and in game.
+    let mut current = entity;
+    let mut steps = 0usize;
+    loop {
+        if scene
+            .sprites
+            .get(&current)
+            .is_some_and(|sprite| !sprite.visible)
+        {
+            return false;
+        }
+
+        let visible = scene
+            .visibilities
+            .get(&current)
+            .is_none_or(|visibility| match mode {
+                VisibilityMode::Editor => visibility.visible_in_editor,
+                VisibilityMode::Game => visibility.visible_in_game,
+                VisibilityMode::Ignore => true,
+            });
+        if !visible {
+            return false;
+        }
+
+        let Some(parent) = scene.get_parent(current) else {
+            return true;
+        };
+        if !scene.is_valid(parent) {
+            return true;
+        }
+        current = parent;
+        steps += 1;
+        if steps > scene.entity_count() {
+            return false;
+        }
+    }
 }
 
 pub fn entity_aabb(
@@ -553,13 +586,13 @@ pub fn entity_aabb(
     textures: &mut TextureCache,
     ctx: &Context,
 ) -> Option<(Vec2, Vec2)> {
-    let transform = scene.transforms.get(&entity)?;
+    let transform = scene.world_transform(entity)?;
     let sprite = scene.sprites.get(&entity)?;
     if !sprite.has_texture() {
         return None;
     }
     let texture = textures.get(ctx, &sprite.texture_path)?;
-    Some(sprite_aabb(transform, texture.size))
+    Some(sprite_aabb(&transform, texture.size))
 }
 
 fn world_aabb_to_screen(viewport: Rect, camera: &Camera, aabb: (Vec2, Vec2)) -> Rect {
@@ -584,7 +617,7 @@ pub fn pick_entity(
     entities.sort_by(|a, b| {
         let layer_a = scene.sprites.get(a).map(|sprite| sprite.layer).unwrap_or(0);
         let layer_b = scene.sprites.get(b).map(|sprite| sprite.layer).unwrap_or(0);
-        layer_b.cmp(&layer_a)
+        layer_b.cmp(&layer_a).then_with(|| b.index.cmp(&a.index))
     });
 
     for entity in entities {
@@ -629,7 +662,7 @@ mod tests {
 
     #[test]
     fn rotated_sprite_aabb_is_larger() {
-        let transform = TransformComponent {
+        let transform = Transform {
             position: Vec2::ZERO,
             rotation: 45.0,
             scale: Vec2::ONE,
@@ -638,5 +671,39 @@ mod tests {
         assert!(max.x > 50.0);
         assert!(max.y > 50.0);
         assert!((min.x + max.x).abs() < 0.001);
+    }
+
+    #[test]
+    fn hidden_parent_hides_children() {
+        let mut scene = Scene::new("Test");
+        let parent = scene.create_entity();
+        let child = scene.create_entity();
+        assert!(scene.set_parent(child, parent));
+        assert!(is_entity_visible(&scene, child, VisibilityMode::Editor));
+
+        scene.visibilities.insert(
+            parent,
+            alt_core::components::Visibility {
+                visible_in_editor: false,
+                ..Default::default()
+            },
+        );
+        assert!(!is_entity_visible(&scene, child, VisibilityMode::Editor));
+        assert!(is_entity_visible(&scene, child, VisibilityMode::Game));
+    }
+
+    #[test]
+    fn world_transform_moves_child_aabb() {
+        let mut scene = Scene::new("Test");
+        let parent = scene.create_entity();
+        let child = scene.create_entity();
+        scene.set_position(parent, Vec2::new(100.0, 0.0));
+        scene.set_position(child, Vec2::new(10.0, 0.0));
+        assert!(scene.set_parent(child, parent));
+
+        let transform = scene.world_transform(child).unwrap();
+        let (min, max) = sprite_aabb(&transform, Vec2::new(20.0, 20.0));
+        assert_eq!(min, Vec2::new(100.0, -10.0));
+        assert_eq!(max, Vec2::new(120.0, 10.0));
     }
 }

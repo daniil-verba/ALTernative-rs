@@ -2,6 +2,7 @@ mod app;
 mod build;
 mod dialogs;
 mod panels;
+mod play;
 mod style;
 mod tabs;
 
@@ -12,6 +13,7 @@ fn main() -> eframe::Result {
             .with_inner_size([1600.0, 900.0])
             .with_min_inner_size([960.0, 600.0])
             .with_maximized(true),
+        //renderer: eframe::Renderer::Glow,
         ..Default::default()
     };
 

@@ -23,8 +23,38 @@ impl EditorApp {
                 ui.label(format!("{:.2} ms", delta * 1000.0));
                 ui.end_row();
 
+                ui.label("Mode");
+                if self.is_playing() {
+                    ui.label(
+                        RichText::new("Play")
+                            .color(egui::Color32::LIGHT_GREEN)
+                            .strong(),
+                    );
+                } else {
+                    ui.label("Edit");
+                }
+                ui.end_row();
+
+                if let Some(play) = &self.play {
+                    ui.label("Play time");
+                    ui.label(format!("{:.2} s", play.elapsed));
+                    ui.end_row();
+
+                    ui.label("Player");
+                    if self.scene.is_valid(play.player) {
+                        ui.label(format!(
+                            "{} (id {})",
+                            self.scene.get_entity_name(play.player),
+                            play.player
+                        ));
+                    } else {
+                        ui.label(RichText::new("none").weak());
+                    }
+                    ui.end_row();
+                }
+
                 ui.label("Scene");
-                ui.label(&self.scene.scene_name);
+                ui.label(&self.scene.name);
                 ui.end_row();
 
                 ui.label("Entities");
@@ -32,7 +62,7 @@ impl EditorApp {
                 ui.end_row();
 
                 ui.label("Sprites");
-                ui.label(self.scene.sprite_count().to_string());
+                ui.label(self.scene.sprites.len().to_string());
                 ui.end_row();
 
                 ui.label("Colliders");

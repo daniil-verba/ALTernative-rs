@@ -53,7 +53,7 @@ impl EditorApp {
         });
 
         ui.horizontal(|ui| {
-            ui.label(RichText::new(&self.scene.scene_name).strong());
+            ui.label(RichText::new(&self.scene.name).strong());
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.add(
                     egui::TextEdit::singleline(&mut self.hierarchy.search)
@@ -132,7 +132,7 @@ impl EditorApp {
         let children = self.scene.get_children(entity);
         let expanded = self
             .scene
-            .visibility
+            .visibilities
             .get(&entity)
             .map(|visibility| visibility.expanded_in_hierarchy)
             .unwrap_or(true);
@@ -156,7 +156,7 @@ impl EditorApp {
         let selected = self.selected == row.entity;
         let visible = self
             .scene
-            .visibility
+            .visibilities
             .get(&row.entity)
             .map(|visibility| visibility.visible_in_editor)
             .unwrap_or(true);
@@ -168,7 +168,7 @@ impl EditorApp {
                 if row.has_children {
                     let symbol = if row.expanded { "v" } else { ">" };
                     if ui.small_button(symbol).clicked() {
-                        let visibility = self.scene.visibility.entry(row.entity).or_default();
+                        let visibility = self.scene.visibilities.entry(row.entity).or_default();
                         visibility.expanded_in_hierarchy = !visibility.expanded_in_hierarchy;
                     }
                 } else {
@@ -221,7 +221,7 @@ impl EditorApp {
                     false,
                 );
                 if self.scene.set_parent(child, row.entity) {
-                    let visibility = self.scene.visibility.entry(row.entity).or_default();
+                    let visibility = self.scene.visibilities.entry(row.entity).or_default();
                     visibility.expanded_in_hierarchy = true;
                 }
                 self.mark_modified();
@@ -244,7 +244,7 @@ impl EditorApp {
                 "Show in Editor"
             };
             if ui.button(label).clicked() {
-                let visibility = self.scene.visibility.entry(row.entity).or_default();
+                let visibility = self.scene.visibilities.entry(row.entity).or_default();
                 visibility.visible_in_editor = !visibility.visible_in_editor;
                 self.mark_modified();
                 ui.close();
@@ -255,7 +255,7 @@ impl EditorApp {
             let child = *dropped;
             if child != row.entity {
                 if self.scene.set_parent(child, row.entity) {
-                    let visibility = self.scene.visibility.entry(row.entity).or_default();
+                    let visibility = self.scene.visibilities.entry(row.entity).or_default();
                     visibility.expanded_in_hierarchy = true;
                     self.mark_modified();
                     self.set_status("Entity reparented");
@@ -305,7 +305,7 @@ impl EditorApp {
         if commit {
             let trimmed = name.trim();
             if !trimmed.is_empty() {
-                self.scene.set_entity_name(entity, trimmed);
+                self.scene.set_entity_name(entity, trimmed.to_string());
                 self.mark_modified();
                 self.set_status("Entity renamed");
             }

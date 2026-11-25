@@ -1,11 +1,19 @@
 use crate::app::{DragState, EditorApp};
-use alt_core::entity::{Entity, INVALID_ENTITY};
+use alt_core::entity::INVALID_ENTITY;
 use alt_gfx::{paint_scene, pick_entity, PaintInput, VisibilityMode};
 use egui::{PointerButton, Sense, Ui};
 
 impl EditorApp {
     pub fn viewport_ui(&mut self, ui: &mut Ui) {
+        if self.is_playing() {
+            self.play_viewport_ui(ui);
+            return;
+        }
+
         self.viewport_toolbar(ui);
+        if self.is_playing() {
+            return;
+        }
         ui.separator();
 
         let available = ui.available_size();
@@ -70,9 +78,9 @@ impl EditorApp {
         if response.dragged_by(PointerButton::Primary) {
             if let DragState::MoveEntity { entity, last_world } = self.drag {
                 let delta = self.mouse_world - last_world;
-                if delta.length_squared() > 0.0 {
-                    if let Some(transform) = self.scene.transforms.get_mut(&entity) {
-                        transform.position += delta;
+                if delta.x * delta.x + delta.y * delta.y > 0.0 {
+                    let target = self.scene.world_position(entity) + delta;
+                    if self.scene.set_world_position(entity, target) {
                         self.mark_modified();
                         self.drag = DragState::MoveEntity {
                             entity,
@@ -152,13 +160,6 @@ impl EditorApp {
             }
         });
 
-        if let Some(entity) = self.hovered.checked_valid(&self.scene) {
-            let name = self.scene.get_entity_name(entity);
-            let rect = painter.ctx().content_rect();
-            let _ = rect;
-            let _ = name;
-        }
-
         let input = PaintInput {
             scene: &self.scene,
             camera: &self.camera,
@@ -173,6 +174,14 @@ impl EditorApp {
 
     fn viewport_toolbar(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
+            if ui
+                .button(egui::RichText::new("Play").strong())
+                .on_hover_text("Play the scene in the editor (F5)")
+                .clicked()
+            {
+                self.start_play();
+            }
+            ui.separator();
             if ui
                 .button("Focus")
                 .on_hover_text("Focus selected entity (F)")
@@ -232,19 +241,5 @@ impl EditorApp {
                 }
             });
         });
-    }
-}
-
-trait EntityExt {
-    fn checked_valid(self, scene: &alt_core::Scene) -> Option<Entity>;
-}
-
-impl EntityExt for Entity {
-    fn checked_valid(self, scene: &alt_core::Scene) -> Option<Entity> {
-        if self != INVALID_ENTITY && scene.is_valid(self) {
-            Some(self)
-        } else {
-            None
-        }
     }
 }
