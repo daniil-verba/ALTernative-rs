@@ -1,5 +1,6 @@
 use crate::build::BuildDialog;
 use crate::dialogs::{CreateEntityDialog, FileDialog, FileDialogMode, TextureDialog};
+use crate::history::{EditKey, History, Snapshot};
 use crate::panels::content_browser::ContentBrowserState;
 use crate::panels::hierarchy::HierarchyState;
 use crate::panels::inspector::InspectorState;
@@ -15,6 +16,7 @@ use alt_gfx::{Camera, PaintSettings, TextureCache};
 use egui::{Color32, Context, FontId, Key, Modifiers, RichText, Ui};
 use egui_dock::{DockArea, DockState, NodeIndex, Style, TabViewer};
 use std::path::{Path, PathBuf};
+use std::time::Instant;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum DragState {
@@ -39,6 +41,7 @@ pub struct EditorApp {
     pub hovered: Entity,
     pub mouse_world: Vec2,
     pub drag: DragState,
+    pub history: History,
     pub status: String,
     pub base_path: PathBuf,
     pub scene_path: Option<PathBuf>,
@@ -75,6 +78,7 @@ impl EditorApp {
             hovered: INVALID_ENTITY,
             mouse_world: Vec2::ZERO,
             drag: DragState::None,
+            history: History::new(),
             status: "Ready".to_string(),
             base_path: base_path.clone(),
             scene_path: None,
@@ -137,6 +141,7 @@ impl EditorApp {
         self.hovered = INVALID_ENTITY;
         self.script.reset();
         self.content.refresh();
+        self.history.reset(&self.scene, self.selected);
         self.set_status("New scene created");
     }
 
@@ -185,6 +190,7 @@ impl EditorApp {
                 self.textures.clear();
                 self.script.reset();
                 self.content.refresh();
+                self.history.reset(&self.scene, self.selected);
                 self.frame_view();
                 self.set_status(format!(
                     "Loaded \"{}\" from {} ({} entities)",
@@ -291,8 +297,93 @@ impl EditorApp {
         self.modified = true;
     }
 
+    /// Records a discrete scene edit after it has been applied.
+    pub fn commit_edit(&mut self) {
+        if self.is_playing() {
+            return;
+        }
+        if self.history.commit(&self.scene, self.selected) {
+            self.mark_modified();
+        }
+    }
+
+    /// Records a continuous edit gesture after it has been applied.
+    pub fn commit_edit_grouped(&mut self, key: EditKey) {
+        if self.is_playing() {
+            return;
+        }
+        if self
+            .history
+            .commit_grouped(key, &self.scene, self.selected, Instant::now())
+        {
+            self.mark_modified();
+        }
+    }
+
+    pub fn can_undo(&self) -> bool {
+        !self.is_playing() && self.history.can_undo()
+    }
+
+    pub fn can_redo(&self) -> bool {
+        !self.is_playing() && self.history.can_redo()
+    }
+
+    pub fn undo(&mut self) {
+        if self.is_playing() {
+            return;
+        }
+        match self.history.undo() {
+            Some(snapshot) => {
+                self.restore_snapshot(snapshot);
+                self.mark_modified();
+                self.set_status("Undo");
+            }
+            None => self.set_status("Nothing to undo"),
+        }
+    }
+
+    pub fn redo(&mut self) {
+        if self.is_playing() {
+            return;
+        }
+        match self.history.redo() {
+            Some(snapshot) => {
+                self.restore_snapshot(snapshot);
+                self.mark_modified();
+                self.set_status("Redo");
+            }
+            None => self.set_status("Nothing to redo"),
+        }
+    }
+
+    fn restore_snapshot(&mut self, snapshot: Snapshot) {
+        self.scene = snapshot.scene;
+        self.selected = if self.scene.is_valid(snapshot.selected) {
+            snapshot.selected
+        } else {
+            INVALID_ENTITY
+        };
+        self.hovered = INVALID_ENTITY;
+        self.drag = DragState::None;
+        self.hierarchy.renaming = None;
+        if self
+            .script
+            .selected
+            .is_some_and(|entity| !self.scene.is_valid(entity))
+        {
+            self.script.reset();
+        }
+    }
+
     pub fn set_status(&mut self, status: impl Into<String>) {
         self.status = status.into();
+    }
+
+    fn has_open_modal(&self) -> bool {
+        self.create_dialog.is_some()
+            || self.texture_dialog.is_some()
+            || self.file_dialog.is_some()
+            || self.pending.is_some()
     }
 
     // ------------------------------------------------------------------
@@ -300,6 +391,9 @@ impl EditorApp {
     // ------------------------------------------------------------------
 
     pub fn select(&mut self, entity: Entity) {
+        if self.selected != entity {
+            self.history.end_group();
+        }
         self.selected = entity;
         if entity != INVALID_ENTITY {
             self.inspector.on_selection_changed(entity);
@@ -338,15 +432,15 @@ impl EditorApp {
         self.scene.destroy_entity_recursive(self.selected);
         self.selected = INVALID_ENTITY;
         self.hovered = INVALID_ENTITY;
-        self.mark_modified();
         self.script.reset();
+        self.commit_edit();
         self.set_status(format!("Deleted \"{name}\" and its children"));
     }
 
     pub fn duplicate_selected(&mut self) {
         if let Some(copy) = self.scene.duplicate_entity(self.selected) {
             self.select(copy);
-            self.mark_modified();
+            self.commit_edit();
             self.set_status(format!("Duplicated entity as id {copy}"));
         }
     }
@@ -374,6 +468,24 @@ impl EditorApp {
         texture: Option<String>,
         with_velocity: bool,
     ) -> Entity {
+        let entity = self.spawn_entity(name, position, rotation, scale, texture, with_velocity);
+        self.commit_edit();
+        entity
+    }
+
+    /// Creates and selects an entity without recording a history step.
+    ///
+    /// Callers that add more components or hierarchy links to the new entity
+    /// should call [`Self::commit_edit`] once after the whole operation.
+    pub(crate) fn spawn_entity(
+        &mut self,
+        name: String,
+        position: Vec2,
+        rotation: f32,
+        scale: Vec2,
+        texture: Option<String>,
+        with_velocity: bool,
+    ) -> Entity {
         let entity = self.scene.create_entity();
         self.scene.set_entity_name(entity, name);
         self.scene.insert_transform(
@@ -393,7 +505,6 @@ impl EditorApp {
             self.scene.velocities.insert(entity, Velocity::default());
         }
         self.select(entity);
-        self.mark_modified();
         entity
     }
 
@@ -410,7 +521,7 @@ impl EditorApp {
                 self.scene.clear_texture(entity);
             }
         }
-        self.mark_modified();
+        self.commit_edit();
     }
 
     pub fn open_texture_dialog(&mut self, entity: Entity) {
@@ -470,6 +581,27 @@ impl EditorApp {
             });
 
             ui.menu_button("Edit", |ui| {
+                if ui
+                    .add_enabled(
+                        self.can_undo(),
+                        egui::Button::new("Undo             Ctrl+Z"),
+                    )
+                    .clicked()
+                {
+                    self.undo();
+                    ui.close();
+                }
+                if ui
+                    .add_enabled(
+                        self.can_redo(),
+                        egui::Button::new("Redo       Ctrl+Shift+Z"),
+                    )
+                    .clicked()
+                {
+                    self.redo();
+                    ui.close();
+                }
+                ui.separator();
                 if ui
                     .add_enabled(
                         self.scene.is_valid(self.selected),
@@ -642,8 +774,14 @@ impl EditorApp {
 
     fn handle_shortcuts(&mut self, ctx: &Context) {
         let typing = ctx.memory(|memory| memory.focused().is_some());
-        let (save_as, save, open, new, build, duplicate, delete, focus, play) =
-            ctx.input_mut(|input| {
+        let allow_history =
+            !ctx.text_edit_focused() && !self.is_playing() && !self.has_open_modal();
+        let (save_as, save, open, new, build, duplicate, delete, focus, play, redo, undo) = ctx
+            .input_mut(|input| {
+                let redo = allow_history
+                    && (input.consume_key(Modifiers::CTRL | Modifiers::SHIFT, Key::Z)
+                        || input.consume_key(Modifiers::CTRL, Key::Y));
+                let undo = allow_history && input.consume_key(Modifiers::CTRL, Key::Z);
                 (
                     input.consume_key(Modifiers::CTRL | Modifiers::SHIFT, Key::S),
                     input.consume_key(Modifiers::CTRL, Key::S),
@@ -654,6 +792,8 @@ impl EditorApp {
                     input.consume_key(Modifiers::NONE, Key::Delete),
                     input.consume_key(Modifiers::NONE, Key::F),
                     input.consume_key(Modifiers::NONE, Key::F5),
+                    redo,
+                    undo,
                 )
             });
 
@@ -682,6 +822,12 @@ impl EditorApp {
         }
         if focus && !typing {
             self.focus_selected();
+        }
+        if undo {
+            self.undo();
+        }
+        if redo {
+            self.redo();
         }
 
         if ctx.input(|input| input.viewport().close_requested())

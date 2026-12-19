@@ -9,7 +9,7 @@ architecture and fixing accumulated issues.
 
 > **Status: alpha (Phase 1 complete, Phase 2 in progress).** The workspace
 > builds, the editor and player run, and scenes are saved and exported.
-> Next steps are undo/redo, gizmos, prefabs, and the visual scripting VM.
+> Next steps are gizmos, prefabs, and the visual scripting VM.
 > See [ARCHITECTURE.md](ARCHITECTURE.md) and GitHub Milestones for the roadmap.
 
 ## Why Rust
@@ -38,10 +38,11 @@ Already in place:
   stop to restore the original scene.
 - Shared input abstraction and movement systems for editor and player.
 - Dark theme and dockable editor panels.
+- Undo/Redo for scene edits, with coalesced drags and text input.
 
 In progress (see roadmap):
 
-- Undo/Redo, multi-selection, gizmos, prefabs.
+- Multi-selection, gizmos, prefabs.
 - Full visual scripting VM.
 - Physics, animation, audio, particles.
 
@@ -98,8 +99,11 @@ integrated GPU.
 | Start/stop play mode | F5 |
 | Move player in Play mode | WASD / arrows |
 | Exit Play mode | Escape |
+| Undo | Ctrl+Z |
+| Redo | Ctrl+Shift+Z / Ctrl+Y |
 | Delete | Delete |
 | Save | Ctrl+S |
+| Save As | Ctrl+Shift+S |
 | Open scene | Ctrl+O |
 | New scene | Ctrl+N |
 | Build project | Ctrl+B |
@@ -126,7 +130,8 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for details.
 - [ ] Phase 2 — parity with the C++ editor (in progress).
 - [ ] Phase 3 — core hardening and scene format v2 (partially done: entity
   generations, world transforms, v2 serialization).
-- [ ] Phase 4 — editor UX: undo/redo, gizmos, prefabs.
+- [ ] Phase 4 — editor UX: undo/redo, gizmos, prefabs (partially done:
+  undo/redo).
 - [ ] Phase 5 — visual scripting and VM.
 - [ ] Phase 6 — export, releases, v1.0 documentation.
 - [ ] Phase 7 — physics, animation, audio, wgpu renderer.

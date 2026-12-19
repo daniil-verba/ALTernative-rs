@@ -28,6 +28,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Project export system (copies scenes, assets, and the player).
 - `alt-player` CLI (`--project`, `--scene`, `--fullscreen`, `--log`), project
   loading, scene-bounds framing, camera follow, and WASD/arrow controls.
+- Undo/Redo history (`Ctrl+Z`, `Ctrl+Shift+Z` / `Ctrl+Y`) covering entity and
+  component edits, viewport drags, hierarchy changes, and dialogs; continuous
+  gestures coalesce into one undo step.
 - CI workflow: `fmt`, `clippy`, and tests on Linux, Windows, and macOS.
 
 ### Changed
@@ -52,6 +55,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Editor and player now use OpenGL (`glow`) by default, avoiding the wgpu
   `Invalid surface` crash on hybrid-GPU Wayland systems; wgpu can be enabled
   again with `ALT_RENDERER=wgpu`.
+- Adding components from the inspector (Velocity, Collider, Health, Tag,
+  Script, Visibility) now marks the scene modified and is undoable.
+- Clicking "Change Texture" on an entity that already has a Sprite no longer
+  marks the scene modified.
 
 ## [0.0.0] — 2026-11-19
 

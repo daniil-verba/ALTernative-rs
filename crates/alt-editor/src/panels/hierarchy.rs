@@ -83,8 +83,10 @@ impl EditorApp {
                     ui.label(RichText::new("Drop here to unparent").small().weak());
                 });
                 if let Some(entity) = dropped {
-                    self.scene.remove_parent(*entity);
-                    self.mark_modified();
+                    if self.scene.get_parent(*entity).is_some() {
+                        self.scene.remove_parent(*entity);
+                        self.commit_edit();
+                    }
                 }
             });
 
@@ -212,7 +214,7 @@ impl EditorApp {
             }
             ui.separator();
             if ui.button("Create Child").clicked() {
-                let child = self.create_entity(
+                let child = self.spawn_entity(
                     "Entity".to_string(),
                     self.camera.center,
                     0.0,
@@ -224,12 +226,14 @@ impl EditorApp {
                     let visibility = self.scene.visibilities.entry(row.entity).or_default();
                     visibility.expanded_in_hierarchy = true;
                 }
-                self.mark_modified();
+                self.commit_edit();
                 ui.close();
             }
             if ui.button("Unparent").clicked() {
-                self.scene.remove_parent(row.entity);
-                self.mark_modified();
+                if self.scene.get_parent(row.entity).is_some() {
+                    self.scene.remove_parent(row.entity);
+                    self.commit_edit();
+                }
                 ui.close();
             }
             ui.separator();
@@ -246,7 +250,7 @@ impl EditorApp {
             if ui.button(label).clicked() {
                 let visibility = self.scene.visibilities.entry(row.entity).or_default();
                 visibility.visible_in_editor = !visibility.visible_in_editor;
-                self.mark_modified();
+                self.commit_edit();
                 ui.close();
             }
         });
@@ -257,7 +261,7 @@ impl EditorApp {
                 if self.scene.set_parent(child, row.entity) {
                     let visibility = self.scene.visibilities.entry(row.entity).or_default();
                     visibility.expanded_in_hierarchy = true;
-                    self.mark_modified();
+                    self.commit_edit();
                     self.set_status("Entity reparented");
                 } else {
                     self.set_status("Cannot reparent: invalid target or cycle");
@@ -304,9 +308,9 @@ impl EditorApp {
 
         if commit {
             let trimmed = name.trim();
-            if !trimmed.is_empty() {
+            if !trimmed.is_empty() && self.scene.get_entity_name(entity) != trimmed {
                 self.scene.set_entity_name(entity, trimmed.to_string());
-                self.mark_modified();
+                self.commit_edit();
                 self.set_status("Entity renamed");
             }
         } else if open && !cancel {

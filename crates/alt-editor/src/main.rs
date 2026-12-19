@@ -1,6 +1,7 @@
 mod app;
 mod build;
 mod dialogs;
+mod history;
 mod panels;
 mod play;
 mod style;

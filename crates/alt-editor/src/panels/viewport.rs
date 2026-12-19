@@ -1,4 +1,5 @@
 use crate::app::{DragState, EditorApp};
+use crate::history::EditKey;
 use alt_core::entity::INVALID_ENTITY;
 use alt_gfx::{paint_scene, pick_entity, PaintInput, VisibilityMode};
 use egui::{PointerButton, Sense, Ui};
@@ -64,6 +65,7 @@ impl EditorApp {
         if response.drag_started_by(PointerButton::Primary)
             && !ui.input(|input| input.modifiers.alt)
         {
+            self.history.end_group();
             if self.hovered != INVALID_ENTITY {
                 self.select(self.hovered);
                 self.drag = DragState::MoveEntity {
@@ -81,7 +83,7 @@ impl EditorApp {
                 if delta.x * delta.x + delta.y * delta.y > 0.0 {
                     let target = self.scene.world_position(entity) + delta;
                     if self.scene.set_world_position(entity, target) {
-                        self.mark_modified();
+                        self.commit_edit_grouped(EditKey::new(entity, "position"));
                         self.drag = DragState::MoveEntity {
                             entity,
                             last_world: self.mouse_world,
@@ -93,6 +95,7 @@ impl EditorApp {
 
         if response.drag_stopped_by(PointerButton::Primary) {
             self.drag = DragState::None;
+            self.history.end_group();
         }
 
         if response.clicked() {

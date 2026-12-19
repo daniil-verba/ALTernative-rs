@@ -692,6 +692,8 @@ impl EditorApp {
                         ("Ctrl+S", "Save scene"),
                         ("Ctrl+Shift+S", "Save scene as"),
                         ("Ctrl+B", "Build project"),
+                        ("Ctrl+Z", "Undo"),
+                        ("Ctrl+Shift+Z / Ctrl+Y", "Redo"),
                         ("F5", "Play / stop play mode"),
                         ("Ctrl+D", "Duplicate selected entity"),
                         ("Delete", "Delete selected entity"),

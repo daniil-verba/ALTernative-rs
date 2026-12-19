@@ -29,6 +29,7 @@ impl EditorApp {
         if self.play.is_some() {
             return;
         }
+        self.history.end_group();
 
         let snapshot = self.scene.clone();
         let selected_before = self.selected;

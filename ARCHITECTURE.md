@@ -78,11 +78,14 @@ API.
 - `play` — Play-in-Editor: scene snapshot, fixed step, player input, restoring
   the scene on stop.
 - `dialogs` — files, textures, entity creation wizard, build.
-- `history` (Phase 4) — undo/redo.
+- `history` — snapshot-based undo/redo with coalescing of continuous gestures.
 - `settings` — persistent layout and settings.
 
-Rule: panels must not mutate the scene directly, bypassing edit commands
-(after history is introduced).
+Rule: every scene mutation performed by editor panels must be recorded with
+`EditorApp::commit_edit` (discrete edits) or `EditorApp::commit_edit_grouped`
+(continuous gestures) so undo/redo and the modified flag stay in sync. Play
+mode mutates its temporary scene without recording history and restores the
+pre-play snapshot on stop.
 
 ### `alt-player`
 - Loading `project.alt_config` and the start scene.

@@ -1,4 +1,5 @@
 use crate::app::EditorApp;
+use crate::history::EditKey;
 use alt_core::entity::{Entity, INVALID_ENTITY};
 use egui::{RichText, Ui};
 
@@ -51,7 +52,7 @@ impl EditorApp {
                     .scripts
                     .insert(entity, alt_core::components::Script::default());
                 self.script.open(entity);
-                self.mark_modified();
+                self.commit_edit();
             }
             return;
         }
@@ -72,12 +73,14 @@ impl EditorApp {
         });
         ui.separator();
 
-        let mut changed = false;
+        let mut name_changed = false;
+        let mut enabled_changed = false;
+        let mut data_changed = false;
         if let Some(script) = self.scene.scripts.get_mut(&entity) {
             ui.horizontal(|ui| {
                 ui.label("Graph name");
-                changed |= ui.text_edit_singleline(&mut script.graph_name).changed();
-                changed |= ui.checkbox(&mut script.enabled, "Enabled").changed();
+                name_changed |= ui.text_edit_singleline(&mut script.graph_name).changed();
+                enabled_changed |= ui.checkbox(&mut script.enabled, "Enabled").changed();
             });
 
             ui.separator();
@@ -89,10 +92,16 @@ impl EditorApp {
                     .font(egui::TextStyle::Monospace)
                     .hint_text("{\"nodes\": [], \"links\": []}"),
             );
-            changed |= response.changed();
+            data_changed |= response.changed();
         }
-        if changed {
-            self.mark_modified();
+        if name_changed {
+            self.commit_edit_grouped(EditKey::new(entity, "script.name"));
+        }
+        if enabled_changed {
+            self.commit_edit();
+        }
+        if data_changed {
+            self.commit_edit_grouped(EditKey::new(entity, "script.data"));
         }
 
         ui.separator();
