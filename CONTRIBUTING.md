@@ -2,12 +2,23 @@
 
 ## Branches
 
-- `main` — always green, protected.
-- `feat/<short-name>` — new features.
-- `fix/<short-name>` — bug fixes.
-- `chore/<short-name>` — infrastructure, documentation, dependencies.
+- `main` — stable releases only. Updated only by merging `dev` as part of a
+  release, together with a version tag (`vX.Y.Z`).
+- `dev` — integration branch for ongoing development. Pull Requests target
+  `dev`.
+- `feat/<short-name>` — new features, branched from `dev`.
+- `fix/<short-name>` — bug fixes, branched from `dev`.
+- `chore/<short-name>` — infrastructure, documentation, dependencies,
+  branched from `dev`.
 
-Direct commits to `main` are forbidden; changes land through Pull Requests.
+Direct commits to `main` are forbidden. Changes reach `dev` through Pull
+Requests, and `main` only through a release from `dev`.
+
+### Releases
+
+1. Make sure `dev` is green (`fmt`, `clippy`, `test`).
+2. Merge `dev` into `main`.
+3. Tag the release on `main` (`vX.Y.Z`) and push the branch and tag.
 
 ## Commits
 
@@ -25,11 +36,13 @@ One commit — one logical change. Messages are in English; a body is optional.
 
 ## Pull Requests
 
-1. Branch off the latest `main`.
-2. The PR contains a description, a link to the Issue, and a verification plan.
+1. Branch off the latest `dev`.
+2. The PR targets `dev` and contains a description, a link to the Issue, and
+   a verification plan.
 3. Green `fmt`, `clippy`, and `test` are required.
 4. A screenshot or GIF for UI changes.
 5. Squash merge after review.
+6. Changes reach `main` only during a release with a version tag.
 
 ## Code
 
