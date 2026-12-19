@@ -109,6 +109,12 @@ jobs:
           cp -R assets/. "$stage/assets/"
           cp -R scenes/. "$stage/scenes/"
           cp README.md CHANGELOG.md LICENSE "$stage/"
+          cat > "$stage/project.alt_config" <<'JSON'
+          {
+            "start_scene": "example",
+            "engine_version": "1.0"
+          }
+          JSON
           cp "target/release/alt-editor${ext}" "dist/alt-editor-${platform}${ext}"
           cp "target/release/alt-player${ext}" "dist/alt-player-${platform}${ext}"
       - name: Create archive (Unix)
@@ -167,7 +173,8 @@ jobs:
             archive contains both `alt-editor` and `alt-player`, the example
             `assets/` and `scenes/` directories, and documentation. Extract the
             archive and run `./alt-editor` (`alt-editor.exe` on Windows) from the
-            extracted directory.
+            extracted directory; run `./alt-player` there to play the bundled
+            example scene.
 
             - Linux (`linux-x86_64`, built on Ubuntu 22.04, glibc 2.35+):
               needs an X11 or Wayland desktop with OpenGL.

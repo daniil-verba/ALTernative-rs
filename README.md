@@ -53,9 +53,10 @@ published to
 [GitHub Releases](https://github.com/daniil-verba/ALTernative-rs/releases).
 Download the archive for your platform, extract it, and run `./alt-editor`
 (`alt-editor.exe` on Windows) from the extracted directory; `alt-player`,
-assets, and the example scene are included. Standalone `alt-editor-*` and
-`alt-player-*` binaries are attached too (run `chmod +x` on Linux/macOS and
-launch from a directory with `assets/` and `scenes/`). No compiler is needed.
+assets, and the example scene are included (`./alt-player` plays the example
+scene). Standalone `alt-editor-*` and `alt-player-*` binaries are attached too
+(run `chmod +x` on Linux/macOS and launch from a directory with `assets/` and
+`scenes/`). No compiler is needed.
 
 To build from source, install stable Rust (see `rust-toolchain.toml`) and the
 egui/eframe system dependencies for your OS (on Linux, the typical
