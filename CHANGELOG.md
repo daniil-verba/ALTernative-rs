@@ -36,6 +36,13 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Viewport dragging changes world position with parent transforms applied.
 - Inspector shows the selected entity's parent and world position.
 - Builds always use the authored scene, never the Play mode state.
+- Textures replaced with original CC0 assets: `hero.png`, `companion.png`, and
+  `logo.png`; SVG sources added under `assets/source/`.
+
+### Removed
+
+- Unused texture `Autorecessive_ru.png` and assets with unclear licensing
+  (`Pyrene_adduct.png`, `tusur_logo.png`).
 
 ### Fixed
 

@@ -734,7 +734,7 @@ mod tests {
               "id": 0,
               "name": "Sprite",
               "transform": {"position":{"x":468.000,"y":347.000},"rotation":0.000,"scale":{"x":1.000,"y":1.000}},
-              "sprite": {"texturePath":"./assets/textures\\Autorecessive_ru.png","layer":0.000,"visible":true}
+              "sprite": {"texturePath":"./assets/textures\\legacy.png","layer":0.000,"visible":true}
             }
           ]
         }"#;
@@ -747,7 +747,7 @@ mod tests {
         assert_eq!(scene.get_position(entity), Vec2::new(468.0, 347.0));
         assert_eq!(
             scene.sprites.get(&entity).unwrap().texture_path,
-            "./assets/textures/Autorecessive_ru.png"
+            "./assets/textures/legacy.png"
         );
     }
 
@@ -927,6 +927,18 @@ mod tests {
         let world = scene.world_transform(companion).unwrap();
         assert!(world.position.x > 0.0);
         assert!(world.scale.x < 1.0);
+
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..");
+        for entity in scene.entity_ids() {
+            if let Some(sprite) = scene.sprites.get(&entity) {
+                let path = root.join(&sprite.texture_path);
+                assert!(
+                    path.is_file(),
+                    "example scene references missing texture {}",
+                    sprite.texture_path
+                );
+            }
+        }
     }
 
     #[test]

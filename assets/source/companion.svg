@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>ALTernative Engine companion drone</title>
+  <g stroke="#1e2633" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+
+    <!-- Antenna -->
+    <path d="M 256 146 L 256 104" fill="none" stroke-width="8"/>
+    <circle cx="256" cy="92" r="17" fill="#FF9F1C"/>
+
+    <!-- Side fins -->
+    <path d="M 158 246 Q 104 234 92 268 Q 86 296 128 310 L 164 314 Z" fill="#2EC4B6"/>
+    <path d="M 354 246 Q 408 234 420 268 Q 426 296 384 310 L 348 314 Z" fill="#2EC4B6"/>
+    <path d="M 148 264 Q 116 258 108 274 Q 104 288 130 296 Z" fill="#6FE3D7" stroke="none"/>
+    <path d="M 364 264 Q 396 258 404 274 Q 408 288 382 296 Z" fill="#6FE3D7" stroke="none"/>
+
+    <!-- Thruster -->
+    <path d="M 222 378 L 290 378 L 284 400 L 228 400 Z" fill="#1E9E92"/>
+    <path d="M 236 402 Q 256 456 276 402 Z" fill="#FF9F1C"/>
+    <path d="M 246 402 Q 256 432 266 402 Z" fill="#FFD166" stroke="none"/>
+
+    <!-- Body -->
+    <circle cx="256" cy="262" r="124" fill="#F7FBFD"/>
+    <path d="M 160 326 Q 256 398 352 326 Q 334 374 256 384 Q 178 374 160 326 Z"
+          fill="#CDEBF6" stroke="none"/>
+    <path d="M 178 184 Q 214 152 258 150 Q 218 164 190 194 Z"
+          fill="#FFFFFF" stroke="none"/>
+
+    <!-- Top cap -->
+    <path d="M 214 158 Q 256 130 298 158 Q 256 150 214 158 Z" fill="#2EC4B6"/>
+
+    <!-- Visor -->
+    <rect x="160" y="220" width="192" height="96" rx="48" fill="#16243A"/>
+    <path d="M 184 240 Q 206 230 232 230" fill="none" stroke="#2F4664" stroke-width="7"/>
+
+    <!-- Eye -->
+    <circle cx="256" cy="268" r="48" fill="#2EC4B6" opacity="0.22" stroke="none"/>
+    <circle cx="256" cy="268" r="38" fill="#4DE1FF" stroke="none"/>
+    <circle cx="243" cy="254" r="11" fill="#FFFFFF" stroke="none"/>
+    <circle cx="273" cy="282" r="5" fill="#FFFFFF" opacity="0.85" stroke="none"/>
+
+    <!-- Rivets -->
+    <circle cx="184" cy="248" r="4" fill="#93A6BF" stroke="none"/>
+    <circle cx="328" cy="248" r="4" fill="#93A6BF" stroke="none"/>
+    <circle cx="184" cy="288" r="4" fill="#93A6BF" stroke="none"/>
+    <circle cx="328" cy="288" r="4" fill="#93A6BF" stroke="none"/>
+
+    <!-- Chest light -->
+    <circle cx="256" cy="350" r="8" fill="#FFD166" stroke-width="4"/>
+    <circle cx="256" cy="350" r="3" fill="#FFF7E6" stroke="none"/>
+  </g>
+</svg>

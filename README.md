@@ -69,6 +69,10 @@ The player accepts `--scene <name>`, `--fullscreen`, and `--log <file>`; the log
 is appended on startup and on errors. The camera follows the player, and a
 `Velocity` component is created automatically when the scene does not have one.
 
+All textures in `assets/textures/` are original works created for this project
+and released under CC0 1.0 (public domain). Editable SVG sources live in
+`assets/source/`.
+
 ### Renderer
 
 The editor and player use OpenGL (`glow`) by default. This works around a known

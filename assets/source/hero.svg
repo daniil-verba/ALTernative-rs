@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>ALTernative Engine hero</title>
+  <g stroke="#1e2633" stroke-width="8" stroke-linejoin="round" stroke-linecap="round">
+
+    <!-- Backpack -->
+    <path d="M 196 268 Q 150 272 148 316 L 152 366 Q 154 392 180 392 L 210 392 Z"
+          fill="#B5651D"/>
+    <path d="M 166 304 Q 166 288 184 288 L 190 288 L 190 360 L 166 360 Z"
+          fill="#C97A2B" stroke="none"/>
+    <path d="M 176 300 L 176 354" fill="none" stroke="#8A4B14" stroke-width="5"/>
+
+    <!-- Legs -->
+    <path d="M 214 352 Q 204 388 206 438 L 250 438 Q 252 392 252 352 Z" fill="#2B3A67"/>
+    <path d="M 260 352 Q 260 392 264 438 L 308 438 Q 308 388 298 352 Z" fill="#2B3A67"/>
+    <path d="M 214 352 Q 204 388 206 438 L 222 438 Q 219 390 228 352 Z" fill="#1F2A4D" stroke="none"/>
+    <path d="M 286 352 Q 290 390 292 438 L 308 438 Q 308 388 298 352 Z" fill="#1F2A4D" stroke="none"/>
+
+    <!-- Boots -->
+    <path d="M 200 432 L 254 432 L 254 458 Q 254 478 234 478 L 174 478 Q 158 478 158 462 L 158 456 Q 158 444 172 442 L 200 436 Z"
+          fill="#8B5A2B"/>
+    <path d="M 162 456 L 250 456" fill="none" stroke="#5E3A1A" stroke-width="6"/>
+    <path d="M 200 436 L 254 432 L 254 448 L 202 450 Z" fill="#A46B36" stroke="none"/>
+    <path d="M 262 432 L 316 432 L 316 436 L 344 442 Q 356 444 356 456 L 356 462 Q 356 478 340 478 L 280 478 Q 260 478 260 458 Z"
+          fill="#8B5A2B"/>
+    <path d="M 266 456 L 354 456" fill="none" stroke="#5E3A1A" stroke-width="6"/>
+    <path d="M 262 432 L 316 432 L 316 448 L 262 448 Z" fill="#A46B36" stroke="none"/>
+
+    <!-- Neck -->
+    <path d="M 236 202 L 276 202 L 276 246 L 236 246 Z" fill="#E3A87D"/>
+
+    <!-- Torso / jacket -->
+    <path d="M 202 240 Q 186 300 200 372 L 312 372 Q 326 300 310 240 Q 256 222 202 240 Z"
+          fill="#2EC4B6"/>
+    <path d="M 292 240 Q 312 296 306 372 L 312 372 Q 326 300 310 240 Z"
+          fill="#1E9E92" stroke="none"/>
+    <path d="M 236 232 L 256 266 L 276 232 Q 256 226 236 232 Z" fill="#F7F1E3"/>
+    <path d="M 256 266 L 256 368" fill="none" stroke="#1E9E92" stroke-width="5"/>
+    <circle cx="256" cy="278" r="5" fill="#FFD166" stroke="none"/>
+
+    <!-- Jacket pockets -->
+    <path d="M 214 314 L 238 314 L 236 338 Q 226 344 216 338 Z" fill="#25B3A6"/>
+    <path d="M 274 314 L 298 314 L 296 338 Q 286 344 276 338 Z" fill="#25B3A6"/>
+    <path d="M 214 314 L 238 314" fill="none" stroke="#1E9E92" stroke-width="5"/>
+    <path d="M 274 314 L 298 314" fill="none" stroke="#1E9E92" stroke-width="5"/>
+
+    <!-- Arms -->
+    <path d="M 206 248 Q 184 258 170 298 L 158 330 L 188 342 L 204 302 Q 210 276 218 262 Z"
+          fill="#2EC4B6"/>
+    <path d="M 158 330 L 188 342 L 184 352 L 154 340 Z" fill="#1E9E92"/>
+    <circle cx="166" cy="350" r="17" fill="#F6C89F"/>
+
+    <path d="M 306 248 Q 328 258 342 296 L 354 326 L 324 338 L 308 298 Q 302 276 294 262 Z"
+          fill="#2EC4B6"/>
+    <path d="M 354 326 L 324 338 L 328 348 L 358 336 Z" fill="#1E9E92"/>
+    <circle cx="346" cy="350" r="17" fill="#F6C89F"/>
+
+    <!-- Scarf -->
+    <path d="M 200 222 Q 256 240 312 222 L 316 252 Q 256 274 196 252 Z" fill="#FF9F1C"/>
+    <path d="M 205 252 L 226 252 L 218 320 L 194 310 Z" fill="#FF9F1C"/>
+    <path d="M 194 310 L 218 320 L 216 330 L 192 320 Z" fill="#E07A00"/>
+    <path d="M 204 268 L 214 270 L 208 306 L 198 302 Z" fill="#E07A00" stroke="none"/>
+    <path d="M 204 318 L 204 330" fill="none" stroke="#FF9F1C" stroke-width="5"/>
+    <path d="M 212 321 L 212 333" fill="none" stroke="#FF9F1C" stroke-width="5"/>
+
+    <!-- Ears -->
+    <circle cx="178" cy="162" r="18" fill="#F6C89F"/>
+    <circle cx="334" cy="162" r="18" fill="#F6C89F"/>
+
+    <!-- Head -->
+    <ellipse cx="256" cy="160" rx="78" ry="82" fill="#F6C89F"/>
+    <path d="M 300 108 Q 334 128 334 162 Q 334 206 296 228 Q 320 198 316 162 Q 314 130 300 108 Z"
+          fill="#E3A87D" stroke="none"/>
+
+    <!-- Hair -->
+    <path d="M 176 160 Q 168 78 256 66 Q 344 78 336 160 Q 328 132 310 118 Q 292 138 268 120 Q 242 142 216 120 Q 192 132 176 160 Z"
+          fill="#5B3A29"/>
+    <path d="M 202 102 Q 226 82 256 82 Q 288 82 310 104 Q 286 94 258 94 Q 230 96 202 102 Z"
+          fill="#7A4E36" stroke="none"/>
+
+    <!-- Goggles on forehead -->
+    <path d="M 190 122 Q 256 108 322 122" fill="none" stroke="#3D2B1F" stroke-width="12"/>
+    <circle cx="222" cy="120" r="21" fill="#D98E2B"/>
+    <circle cx="222" cy="120" r="13" fill="#7BE0E8"/>
+    <path d="M 214 115 Q 218 111 224 112" fill="none" stroke="#D8F7FA" stroke-width="4"/>
+    <circle cx="290" cy="120" r="21" fill="#D98E2B"/>
+    <circle cx="290" cy="120" r="13" fill="#7BE0E8"/>
+    <path d="M 282 115 Q 286 111 292 112" fill="none" stroke="#D8F7FA" stroke-width="4"/>
+
+    <!-- Face -->
+    <ellipse cx="225" cy="168" rx="10" ry="14" fill="#1E2633" stroke="none"/>
+    <ellipse cx="287" cy="168" rx="10" ry="14" fill="#1E2633" stroke="none"/>
+    <circle cx="228" cy="163" r="3.5" fill="#FFFFFF" stroke="none"/>
+    <circle cx="290" cy="163" r="3.5" fill="#FFFFFF" stroke="none"/>
+    <path d="M 211 146 Q 224 140 238 145" fill="none" stroke="#5B3A29" stroke-width="6"/>
+    <path d="M 274 145 Q 288 140 301 146" fill="none" stroke="#5B3A29" stroke-width="6"/>
+    <path d="M 250 178 Q 256 184 262 178" fill="none" stroke="#C9855F" stroke-width="5"/>
+    <path d="M 234 196 Q 256 216 278 196" fill="none" stroke="#1E2633" stroke-width="6"/>
+    <ellipse cx="206" cy="192" rx="14" ry="8" fill="#F4978E" opacity="0.55" stroke="none"/>
+    <ellipse cx="306" cy="192" rx="14" ry="8" fill="#F4978E" opacity="0.55" stroke="none"/>
+
+    <!-- Star badge -->
+    <path d="M 282 292 L 287 302 L 298 303 L 290 311 L 292 322 L 282 317 L 272 322 L 274 311 L 266 303 L 277 302 Z"
+          fill="#FFD166" stroke="#1E2633" stroke-width="4"/>
+  </g>
+</svg>

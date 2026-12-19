@@ -29,15 +29,14 @@
       "name": "Companion",
       "parent": 0,
       "transform": {
-        "position": [280.0, -80.0],
+        "position": [300.0, -100.0],
         "rotation": 15.0,
-        "scale": [0.3, 0.3]
+        "scale": [0.42, 0.42]
       },
       "sprite": {
-        "texturePath": "assets/textures/Pyrene_adduct.png",
+        "texturePath": "assets/textures/companion.png",
         "layer": 11,
-        "visible": true,
-        "tint": [0.65, 0.9, 1.0, 1.0]
+        "visible": true
       }
     },
     {
@@ -46,10 +45,10 @@
       "transform": {
         "position": [-260.0, -220.0],
         "rotation": 0.0,
-        "scale": [1.0, 1.0]
+        "scale": [0.5, 0.5]
       },
       "sprite": {
-        "texturePath": "assets/textures/tusur_logo.png",
+        "texturePath": "assets/textures/logo.png",
         "layer": 5,
         "visible": true
       }

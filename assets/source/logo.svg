@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="160" viewBox="0 0 640 160">
+  <title>ALTernative Engine logo</title>
+
+  <!-- Plate -->
+  <rect x="8" y="8" width="624" height="144" rx="32" fill="#121a2b" stroke="#2ec4b6" stroke-width="4"/>
+
+  <!-- Emblem -->
+  <circle cx="84" cy="80" r="46" fill="#ff9f1c"/>
+  <path d="M 58 88 L 112 56 L 88 112 L 78 88 Z" fill="#fff7e6" stroke="#121a2b" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M 78 88 L 112 56" fill="none" stroke="#121a2b" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Wordmark -->
+  <text x="152" y="90" font-family="Noto Sans, DejaVu Sans, sans-serif" font-size="58" font-weight="700" letter-spacing="-1">
+    <tspan fill="#ff9f1c">ALT</tspan><tspan fill="#f8fafc">ernative</tspan>
+  </text>
+  <text x="156" y="122" font-family="Noto Sans, DejaVu Sans, sans-serif" font-size="20" font-weight="700" letter-spacing="8" fill="#2ec4b6">ENGINE</text>
+</svg>
