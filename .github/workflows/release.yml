@@ -1,0 +1,188 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  verify:
+    name: Verify release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxi-dev libgl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+      - name: Verify tag matches workspace version
+        shell: bash
+        run: |
+          version="$(grep -m1 '^version = ' Cargo.toml | cut -d'"' -f2)"
+          if [ "v${version}" != "${GITHUB_REF_NAME}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match workspace version v${version}" >&2
+            exit 1
+          fi
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace --locked
+
+  build:
+    name: Build (${{ matrix.os }})
+    needs: verify
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            archive_ext: tar.gz
+          - os: windows-latest
+            archive_ext: zip
+          - os: macos-latest
+            archive_ext: tar.gz
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxi-dev libgl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+      - name: Build release binaries
+        run: cargo build --workspace --release --locked
+      - name: Smoke test player binary
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            ./target/release/alt-player.exe --help > /dev/null
+          else
+            ./target/release/alt-player --help > /dev/null
+          fi
+      - name: Prepare package metadata
+        id: meta
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          case "$RUNNER_OS" in
+            Linux) platform="linux-x86_64" ;;
+            Windows) platform="windows-x86_64" ;;
+            macOS)
+              case "$(uname -m)" in
+                arm64) platform="macos-aarch64" ;;
+                *) platform="macos-x86_64" ;;
+              esac
+              ;;
+            *) echo "Unsupported runner OS: $RUNNER_OS" >&2; exit 1 ;;
+          esac
+          package="alternativen-engine-v${version}-${platform}"
+          ext="${{ matrix.archive_ext }}"
+          echo "platform=${platform}" >> "$GITHUB_OUTPUT"
+          echo "package=${package}" >> "$GITHUB_OUTPUT"
+          echo "archive=${package}.${ext}" >> "$GITHUB_OUTPUT"
+      - name: Stage release files
+        shell: bash
+        run: |
+          pkg="${{ steps.meta.outputs.package }}"
+          platform="${{ steps.meta.outputs.platform }}"
+          ext=""
+          if [ "$RUNNER_OS" = "Windows" ]; then ext=".exe"; fi
+          stage="dist/${pkg}"
+          mkdir -p "$stage/assets" "$stage/scenes"
+          cp "target/release/alt-editor${ext}" "$stage/alt-editor${ext}"
+          cp "target/release/alt-player${ext}" "$stage/alt-player${ext}"
+          cp -R assets/. "$stage/assets/"
+          cp -R scenes/. "$stage/scenes/"
+          cp README.md CHANGELOG.md LICENSE "$stage/"
+          cp "target/release/alt-editor${ext}" "dist/alt-editor-${platform}${ext}"
+          cp "target/release/alt-player${ext}" "dist/alt-player-${platform}${ext}"
+      - name: Create archive (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          pkg="${{ steps.meta.outputs.package }}"
+          tar -C dist -czf "dist/${pkg}.tar.gz" "$pkg"
+      - name: Create archive (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $pkg = "${{ steps.meta.outputs.package }}"
+          Compress-Archive -Path "dist/$pkg" -DestinationPath "dist/$pkg.zip" -Force
+      - name: Upload packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ steps.meta.outputs.platform }}
+          path: |
+            dist/${{ steps.meta.outputs.archive }}
+            dist/alt-editor-${{ steps.meta.outputs.platform }}*
+            dist/alt-player-${{ steps.meta.outputs.platform }}*
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Generate checksums
+        shell: bash
+        run: |
+          cd dist
+          shopt -s nullglob
+          files=(alternativen-engine-* alt-editor-* alt-player-*)
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ALTernative Engine ${{ github.ref_name }}
+          body: |
+            ## ALTernative Engine ${{ github.ref_name }}
+
+            Prebuilt engine binaries are attached to this release, so no compiler
+            is required.
+
+            ### Recommended: self-contained archives
+
+            Download the archive for your platform from the assets below. Each
+            archive contains both `alt-editor` and `alt-player`, the example
+            `assets/` and `scenes/` directories, and documentation. Extract the
+            archive and run `./alt-editor` (`alt-editor.exe` on Windows) from the
+            extracted directory.
+
+            - Linux (`linux-x86_64`, built on Ubuntu 22.04, glibc 2.35+):
+              needs an X11 or Wayland desktop with OpenGL.
+            - Windows (`windows-x86_64`): unpack and run `alt-editor.exe`.
+            - macOS (`macos-aarch64`, Apple Silicon): unsigned build; if
+              Gatekeeper blocks it, run
+              `xattr -dr com.apple.quarantine alt-editor` or allow it in System
+              Settings.
+
+            ### Standalone binaries
+
+            Raw `alt-editor-*` and `alt-player-*` binaries are also attached. On
+            Linux and macOS run `chmod +x` on a standalone binary before launching
+            it, and launch it from a directory containing `assets/` and `scenes/`.
+
+            Verify all downloads with `SHA256SUMS.txt`.
+          files: dist/*
+          generate_release_notes: true

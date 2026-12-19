@@ -16,9 +16,15 @@ Requests, and `main` only through a release from `dev`.
 
 ### Releases
 
-1. Make sure `dev` is green (`fmt`, `clippy`, `test`).
+1. Update the workspace version in `Cargo.toml` and the changelog on `dev`;
+   make sure CI is green (`fmt`, `clippy`, `test`).
 2. Merge `dev` into `main`.
-3. Tag the release on `main` (`vX.Y.Z`) and push the branch and tag.
+3. Tag the release on `main` (`vX.Y.Z`, matching the workspace version) and
+   push the branch and tag.
+4. The `Release` GitHub Actions workflow verifies the tag, builds prebuilt
+   `alt-editor` and `alt-player` binaries for Linux, Windows, and macOS, and
+   publishes archives, standalone binaries, and SHA-256 checksums to GitHub
+   Releases.
 
 ## Commits
 

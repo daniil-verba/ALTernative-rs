@@ -6,6 +6,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0] — 2026-12-19
+
 ### Added
 
 - Base Cargo workspace: `alt-core`, `alt-gfx`, `alt-editor`, `alt-player`.
@@ -32,6 +34,10 @@ and versions follow [Semantic Versioning](https://semver.org/).
   component edits, viewport drags, hierarchy changes, and dialogs; continuous
   gestures coalesce into one undo step.
 - CI workflow: `fmt`, `clippy`, and tests on Linux, Windows, and macOS.
+- Release CI/CD workflow: pushing a `v*.*.*` tag verifies the workspace,
+  builds prebuilt `alt-editor` and `alt-player` binaries for Linux, Windows,
+  and macOS, packages the assets with them, and publishes archives, standalone
+  binaries, and SHA-256 checksums to GitHub Releases.
 
 ### Changed
 
@@ -59,6 +65,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
   Script, Visibility) now marks the scene modified and is undoable.
 - Clicking "Change Texture" on an entity that already has a Sprite no longer
   marks the scene modified.
+- Player log test now uses Windows-safe temporary directory names.
 
 ## [0.0.0] — 2026-11-19
 
