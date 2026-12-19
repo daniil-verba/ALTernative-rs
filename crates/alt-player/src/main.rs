@@ -411,10 +411,22 @@ mod tests {
 
     #[test]
     fn log_appends_messages_and_creates_directories() {
+        let thread = std::thread::current()
+            .name()
+            .unwrap_or("test")
+            .chars()
+            .map(|character| {
+                if character.is_ascii_alphanumeric() || character == '_' {
+                    character
+                } else {
+                    '_'
+                }
+            })
+            .collect::<String>();
         let directory = std::env::temp_dir().join(format!(
             "alt_player_log_test_{}_{}",
             std::process::id(),
-            std::thread::current().name().unwrap_or("test")
+            thread
         ));
         let path = directory.join("nested").join("player.log");
         let log = Log::new(Some(path.clone()));
